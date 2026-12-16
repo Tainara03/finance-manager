@@ -36,3 +36,6 @@ Para atualizar um banco existente, execute `python -m alembic upgrade head` ante
 
 ## Planejamento financeiro
 Selecione o mês e o modelo conjunto ou individual. Configure a faixa inicial zero e, opcionalmente, faixas adicionais. A maior faixa cujo limite não excede a renda é aplicada ao total da renda. Os percentuais internos são relativos à meta de cada destino. Salve a vigência desejada. A simulação não cria lançamentos. Os planos são armazenados no SQLite local. A classificação realizado/previsto continua baseada na data do lançamento.
+
+### Mês de referência
+Em informações adicionais, escolha o mês do orçamento. O deslocamento é mantido nas recorrências. O histórico de lançamentos usa a data real; planejamento e início usam a referência. Relatórios permitem escolher. Não há nova migração.

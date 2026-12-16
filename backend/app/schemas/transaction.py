@@ -10,6 +10,7 @@ class Entry(BaseModel):
     payment: str = "Outros"
     necessity: str = 'Não se aplica'
     date: date
+    reference_offset: int = Field(default=0, ge=-120, le=120)
     amount: int = Field(ge=0,le=100000000000)
     repeat: Literal['none','monthly','yearly']='none'
     count: int=Field(default=12,ge=1,le=120)
@@ -23,5 +24,7 @@ class EntryOut(BaseModel):
     payment: str = "Outros"
     necessity:str
     date:str
+    reference_month:str
+    reference_offset:int
     amount:int
     series:str|None=None

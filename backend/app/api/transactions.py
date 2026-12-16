@@ -8,16 +8,24 @@ from app.models.transaction import Transaction, Parameter, BudgetPlan
 from app.schemas.transaction import Entry, EntryOut
 from pydantic import BaseModel, Field
 router=APIRouter(prefix='/api')
+def reference_month(d, offset):
+    year, month = divmod(d.year * 12 + d.month - 1 + offset, 12)
+    if not 1 <= year <= 9999: raise HTTPException(422, "Mês de referência inválido")
+    return f"{year:04d}-{month+1:02d}"
+
 def out(r):
-    return dict(id=r.id,description=r.description,kind=r.kind,person=r.person,category=r.category,necessity=r.necessity,subcategory=r.subcategory,payment=r.payment,date=r.date or r.month+'-01',amount=r.actual if r.actual else r.planned,series=r.series)
+    d = date.fromisoformat(r.date or r.month+"-01")
+    y, m = map(int, r.month.split("-"))
+    offset = (y-d.year)*12 + m-d.month
+    return dict(id=r.id,description=r.description,kind=r.kind,person=r.person,category=r.category,necessity=r.necessity,subcategory=r.subcategory,payment=r.payment,date=r.date or r.month+'-01',reference_month=r.month,reference_offset=offset,amount=r.actual if r.actual else r.planned,series=r.series)
 def assign(r,e,d):
     for k in ['description','kind','person','category','necessity','subcategory','payment']: setattr(r,k,getattr(e,k))
-    r.date=d.isoformat(); r.month=r.date[:7]; r.planned=e.amount; r.actual=e.amount
+    r.date=d.isoformat(); r.month=reference_month(d,e.reference_offset); r.planned=e.amount; r.actual=e.amount
 @router.get('/transactions',response_model=list[EntryOut])
-def listing(month:str|None=None):
+def listing(month:str|None=None, basis: str="reference"):
     with Session() as s:
         q=select(Transaction).order_by(Transaction.date,Transaction.id)
-        if month: q=q.where(Transaction.month==month)
+        if month: q=q.where(Transaction.date.startswith(month) if basis=="date" else Transaction.month==month)
         return [out(r) for r in s.scalars(q)]
 @router.post('/transactions',response_model=EntryOut,status_code=201)
 def create(entry:Entry):

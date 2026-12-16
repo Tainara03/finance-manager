@@ -1,3 +1,10 @@
+## 0.6.0
+
+- Separate transaction date from budget reference month.
+- Apply reference month offsets to recurring entries.
+- Use reference month in planning and dashboard; allow actual date in reports.
+- Reuse existing month column without schema migration.
+
 ## [0.5.0]
 
 - Simplified navigation and optional transaction fields.
