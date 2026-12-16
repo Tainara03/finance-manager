@@ -1,3 +1,10 @@
+## [0.4.0]
+
+- Planejamento conjunto ou individual, com vigência mensal.
+- Percentuais e faixas de renda configuráveis, distribuição por categoria e simulação.
+- Comparação de metas e lançamentos realizados.
+- Migração 0004 para persistência dos planos.
+
 ## [0.3.0]
 
 - Parameter table with search, group filters and sorting.

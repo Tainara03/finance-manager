@@ -4,7 +4,7 @@ from datetime import date
 from calendar import monthrange
 from uuid import uuid4
 from app.core.db import Session
-from app.models.transaction import Transaction, Parameter
+from app.models.transaction import Transaction, Parameter, BudgetPlan
 from app.schemas.transaction import Entry, EntryOut
 from pydantic import BaseModel, Field
 router=APIRouter(prefix='/api')
@@ -124,6 +124,15 @@ def linked(p):
     if field == 'category': q = q.where(Transaction.kind==p.group)
     return q, field
 
+def budget_reference(s, p):
+    for plan in s.scalars(select(BudgetPlan)):
+        plans = plan.config.get('plans', {})
+        if p.group == 'person' and 'person:'+p.name in plans: return True
+        if p.group in ('cofrinho', 'investimento'):
+            field = 'savings_split' if p.group == 'cofrinho' else 'investments_split'
+            if any(p.name in rule.get(field, {}) for rules in plans.values() for rule in rules): return True
+    return False
+
 @router.put('/parameters/{id}')
 def change_parameter(id: int, p: Param):
     with Session() as s:
@@ -131,6 +140,7 @@ def change_parameter(id: int, p: Param):
         if not r or r.group=='system': raise HTTPException(404)
         if r.name=='Outros': raise HTTPException(400, 'Parâmetro protegido')
         if p.group!=r.group: raise HTTPException(400)
+        if p.name!=r.name and budget_reference(s,r): raise HTTPException(409,'Parâmetro usado em planejamento. Desative-o ou ajuste o planejamento.')
         if s.scalar(select(Parameter.id).where(Parameter.group==p.group, Parameter.name==p.name, Parameter.id!=id)): raise HTTPException(409)
         q, field = linked(r)
         for t in s.scalars(q): setattr(t, field, p.name)
@@ -144,6 +154,7 @@ def delete_parameter(id: int):
         p=s.get(Parameter,id)
         if not p or p.group=='system': raise HTTPException(404)
         if p.name=='Outros': raise HTTPException(400,'Parâmetro protegido')
+        if budget_reference(s,p): raise HTTPException(409,'Parâmetro usado em planejamento.')
         q,_=linked(p)
         if s.scalar(q.limit(1)) is not None: raise HTTPException(409,'Parâmetro em uso. Desative-o para preservar o histórico.')
         if p.group in KINDS:

@@ -2,3 +2,4 @@
 nav{margin:16px 0}nav button{background:white;color:#285e4b}nav button.selected{background:#285e4b;color:white}.trend{border-bottom:1px solid #ddd;padding:12px 0}.trendline{display:flex;align-items:center;gap:8px;margin:5px 0}.trendline span{height:12px;border-radius:3px;max-width:75%}.trendline small{white-space:nowrap}
 
 .table-scroll{overflow-x:auto}.params-table{width:100%;border-collapse:collapse;text-align:left}.params-table th,.params-table td{padding:12px 8px;border-bottom:1px solid #ddd}.params-table th button{font-weight:600}.params-table td:last-child{white-space:nowrap}
+.budget-rule{border:1px solid #dce5df;border-radius:8px;padding:12px;margin:12px 0}.budget-rule details{margin:10px 0}.budget-split{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0}.budget-split input{width:100px}

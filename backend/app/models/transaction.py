@@ -21,3 +21,10 @@ class Parameter(Base):
     group: Mapped[str]
     name: Mapped[str]
     active: Mapped[bool]=mapped_column(default=True)
+
+from sqlalchemy import JSON
+class BudgetPlan(Base):
+    __tablename__ = 'budget_plans'
+    month: Mapped[str] = mapped_column(primary_key=True)
+    config: Mapped[dict] = mapped_column(JSON)
+    ongoing: Mapped[bool]
