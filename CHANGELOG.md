@@ -1,5 +1,7 @@
 ## v0.13.0
 
+- Allow overlapping planning categories with a non-blocking notice; show monthly cash flow, allocated income percentages and goal utilization.
+
 - Add browser theme preference, filtered movement totals, client-side pagination and necessity drill-down.
 - Keep installment selection independent of quantity input and show estimated installment amount.
 - Refine dashboard colors, selected-mode planning totals and move upcoming commitments to the end.

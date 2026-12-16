@@ -39,11 +39,8 @@ class Config(BaseModel):
     @model_validator(mode='after')
     def validate_rules(self):
         for destinations in self.destinations.values():
-            if sum(d.value for d in destinations if d.method == 'percent') > 100 or sum(d.method == 'remaining' for d in destinations) > 1:
+            if sum(d.value for d in destinations if d.method == 'percent') > 100.000001 or sum(d.method == 'remaining' for d in destinations) > 1:
                 raise ValueError('Distribuição inválida')
-            for i, d in enumerate(destinations):
-                if any(d.kind == other.kind and (not d.category or not other.category or d.category == other.category) for other in destinations[:i]):
-                    raise ValueError('Categorias sobrepostas')
         for rules in self.plans.values():
             mins = [r.minimum for r in rules]
             if not mins or 0 not in mins or len(set(mins)) != len(mins):

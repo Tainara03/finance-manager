@@ -62,7 +62,7 @@ O pagamento da fatura não deve ser lançado novamente como despesa se suas comp
 
 Distribuição da renda por destinos configuráveis, no modelo conjunto ou individual. Cada destino pode representar um limite de despesas ou uma meta de aporte, associado a um tipo e, opcionalmente, a uma categoria.
 
-As regras podem usar percentual da renda, valor fixo ou valor restante. É possível selecionar receitas previstas, realizadas ou totais, simular renda adicional e definir a vigência do planejamento. A simulação não cria movimentações.
+As regras podem usar percentual da renda, valor fixo ou valor restante. É possível selecionar movimentações previstas, realizadas ou totais, simular renda adicional e definir a vigência do planejamento. A simulação não cria movimentações. O resumo mensal distingue o disponível no orçamento do valor ainda não distribuído. Categorias podem ser compartilhadas entre metas; o acompanhamento pode se sobrepor, mas os totais financeiros não duplicam lançamentos.
 
 ### Patrimônio
 

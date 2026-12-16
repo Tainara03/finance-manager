@@ -32,9 +32,17 @@ export class PlanningComponent implements OnInit {
  get destinations(){this.config.destinations??={};return this.config.destinations[this.key]??=[]}
  duplicateDestination(d:Destination){this.destinations.push({...d,name:d.name+' (cópia)',category:''});this.dirty=true}
  addDestination(){this.destinations.push({name:'',kind:'despesa',category:'',method:'percent',value:0});this.dirty=true}
- get destinationValid(){const ds=this.destinations;return ds.every((d,i)=>d.name.trim()&&Number.isFinite(d.value)&&d.value>=0&&!ds.slice(0,i).some(o=>o.kind===d.kind&&(!o.category||!d.category||o.category===d.category)))&&ds.filter(d=>d.method==='percent').reduce((s,d)=>s+d.value,0)<=100&&ds.filter(d=>d.method==='remaining').length<=1}
+ get destinationValid(){const ds=this.destinations;return ds.every(d=>d.name.trim()&&Number.isFinite(d.value)&&d.value>=0)&&ds.filter(d=>d.method==='percent').reduce((s,d)=>s+d.value,0)<=100.000001&&ds.filter(d=>d.method==='remaining').length<=1}
+ get sharedCategories(){return this.destinations.some((d,i)=>this.destinations.slice(0,i).some(o=>o.kind===d.kind&&(!o.category||!d.category||o.category===d.category)))}
+ get selectedRows(){return this.rows.filter(r=>(r.reference_month||r.date.slice(0,7))===this.month&&(this.config.mode==='joint'||r.person===this.person)&&(this.base==='all'||(this.base==='actual'?r.date<=this.today:r.date>this.today)))}
+ monthlyTotal(kind:string){return this.selectedRows.filter(r=>r.kind===kind).reduce((s,r)=>s+r.amount,0)}
+ get balance(){return this.availableIncome-this.monthlyTotal('despesa')-this.monthlyTotal('cofrinho')-this.monthlyTotal('investimento')}
+ percent(value:number,base:number){return base>0?value/base*100:null}
+ used(d:Destination){return this.selectedRows.filter(r=>r.kind===d.kind&&(!d.category||r.category===d.category)).reduce((s,r)=>s+r.amount,0)}
  get availableIncome(){return this.income(this.config.mode==='individual'?this.person:undefined)+Math.round((Number(this.simulation)||0)*100)}
  allocation(d:Destination):number {if(d.method==='remaining')return Math.max(0,this.availableIncome-this.destinations.filter(x=>x.method!=='remaining').reduce((s,x)=>s+this.allocation(x),0));return Math.round(d.method==='fixed'?d.value*100:this.availableIncome*d.value/100)}
+ get absRemaining(){return Math.abs(this.availableIncome-this.allocated)}
+ goalDifference(d:Destination){return Math.abs(this.allocation(d)-this.used(d))}
  get allocated(){return this.destinations.reduce((s,d)=>s+this.allocation(d),0)}
  save(){if(!this.valid||!this.destinationValid||(this.config.mode==='individual'&&!this.person))return;this.http.put<Config>('/api/budgets/'+this.month,this.config).subscribe({next:()=>{this.message='Planejamento salvo.';this.dirty=false;this.editing=false},error:()=>this.message='Não foi possível salvar. Verifique os percentuais.'})}
  income(person?:string){return this.rows.filter(r=>r.kind==='receita'&&(r.reference_month||r.date.slice(0,7))===this.month&&(!person||r.person===person)&&(this.base==='all'||(this.base==='actual'?r.date<=this.today:r.date>this.today))).reduce((s,r)=>s+r.amount,0)}
