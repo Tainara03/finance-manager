@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "projects": {
+    "finance-manager": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "styles": [
+              "src/styles.css"
+            ],
+            "outputPath": "dist/finance-manager"
+          }
+        },
+        "serve": {
+          "builder": "@angular-devkit/build-angular:dev-server",
+          "options": {
+            "buildTarget": "finance-manager:build"
+          }
+        }
+      }
+    }
+  },
+  "cli": {
+    "analytics": "45337778-fa52-4f8d-abed-cedb1b91d1bc"
+  }
+}
