@@ -32,6 +32,8 @@ Cadastro, edição, duplicação e exclusão de movimentações, com classifica�
 
 A data da movimentação representa a data efetiva ou prevista do evento financeiro. O mês de referência indica o orçamento ao qual o valor pertence. Por exemplo, um salário recebido em novembro pode financiar o orçamento de dezembro.
 
+As consultas do orçamento utilizam exclusivamente o mês de referência. As movimentações são ordenadas por data decrescente e, em caso de empate, pelo identificador mais recente. As datas da compra e do pagamento permanecem disponíveis nos detalhes.
+
 A classificação entre previsto e realizado é baseada na data do lançamento; não representa confirmação bancária de pagamento ou recebimento.
 
 ### Recorrências

@@ -1,5 +1,7 @@
 ## v0.12.2
 
+- Use reference months exclusively in budget views and transaction filters. Sort transactions by descending date and ID, and keep the reference month selected after editing or saving.
+
 - Use the invoice month as the reference month for card expenses and anticipate weekend due dates to Friday. Hide the redundant reference field for registered cards.
 
 ## v0.12.1
