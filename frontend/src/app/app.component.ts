@@ -1,3 +1,4 @@
+import {DateFieldComponent} from './shared/date-field.component';
 import {Component,inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
@@ -5,7 +6,7 @@ import {PlanningComponent} from './planning.component';
 import {HttpClient} from '@angular/common/http';
 type Entry={id?:number;description:string;kind:string;person:string;category:string;necessity:string;subcategory:string;payment:string;date:string;reference_month?:string;reference_offset:number;amount:number;series?:string;repeat:string;count:number;end_mode?:string;end_date?:string|null};
 type Param={id?:number;group:string;name:string;active:boolean};
-@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,PlanningComponent],templateUrl:'./app.component.html'})
+@Component({selector:'app-root',standalone:true,imports:[DateFieldComponent,CommonModule,FormsModule,PlanningComponent],templateUrl:'./app.component.html'})
 export class AppComponent {
  http=inject(HttpClient); today=this.localDate(); month=this.today.slice(0,7); start=this.today.slice(0,4)+'-01'; end=this.today.slice(0,4)+'-12'; rows:Entry[]=[]; recurring:Entry[]=[]; showRecurring=false; params:Param[]=[]; tab='Início'; advanced=false; report='Evolução'; basis='reference'; mode='all'; error=''; kinds=['receita','despesa','cofrinho','investimento']; form=this.blank(); value=0; scope='one'; pg='despesa'; pn=''; paramGroup='all'; search=''; sortKey:'group'|'name'|'active'='group'; ascending=true; editing:Param|null=null; groupsList=['person','receita','despesa','cofrinho','investimento','necessity','payment']; subKind='despesa'; subCategory='';
  constructor(){this.load();this.loadParams()}

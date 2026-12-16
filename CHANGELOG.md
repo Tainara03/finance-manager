@@ -1,3 +1,8 @@
+## [0.7.1]
+
+- Add reusable date and month navigation with external arrows and current-period shortcuts.
+- Refresh report filters when the selected period changes.
+
 ## [0.7.0]
 
 - Add open-ended, count-based and date-based recurrence rules.

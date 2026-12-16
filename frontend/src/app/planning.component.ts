@@ -1,3 +1,4 @@
+import {DateFieldComponent} from './shared/date-field.component';
 import {Component, Input, OnInit, inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
@@ -7,14 +8,14 @@ type Param = {group:string; name:string; active:boolean};
 type Rule = {minimum:number; savings:number; investments:number; savings_split:Record<string,number>; investments_split:Record<string,number>};
 type Destination = {name:string;kind:string;category:string;method:string;value:number};
 type Config = {mode:'joint'|'individual'; plans:Record<string,Rule[]>; ongoing:boolean;destinations?:Record<string,Destination[]>};
-@Component({selector:'app-planning',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./planning.component.html'})
+@Component({selector:'app-planning',standalone:true,imports:[DateFieldComponent,CommonModule,FormsModule],templateUrl:'./planning.component.html'})
 export class PlanningComponent implements OnInit {
  @Input() rows:Entry[]=[]; @Input() params:Param[]=[]; @Input() today='';
  http=inject(HttpClient); month=''; base='all'; person=''; simulation=0; message=''; loading=true; dirty=false;
  config:Config={mode:'joint',plans:{},ongoing:true};
  ngOnInit(){this.month=this.today.slice(0,7);this.load()}
  load(){this.loading=true;this.message='';this.dirty=false;this.http.get<Config>('/api/budgets/'+this.month).subscribe({next:c=>{this.config=c;this.config.destinations??={};this.ensure();this.loading=false},error:()=>{this.message='Falha ao carregar planejamento.';this.loading=false}})}
- changeMonth(event:Event){const value=(event.target as HTMLInputElement).value;if(this.dirty&&!confirm('Descartar alterações não salvas?')){(event.target as HTMLInputElement).value=this.month;return}this.month=value;this.load()}
+ changeMonth(value:string){if(this.dirty&&!confirm('Descartar alterações não salvas?'))return;this.month=value;this.load()}
  blank(minimum=0):Rule{return {minimum,savings:0,investments:0,savings_split:{},investments_split:{}}}
  get people(){return [...new Set([...this.params.filter(p=>p.group==='person'&&p.active).map(p=>p.name),...this.rows.filter(r=>(r.reference_month||r.date.slice(0,7))===this.month).map(r=>r.person),...Object.keys(this.config.plans).filter(k=>k.startsWith('person:')).map(k=>k.slice(7))])].sort()}
  get key(){return this.config.mode==='joint'?'household':'person:'+this.person}
