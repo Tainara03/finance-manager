@@ -1,3 +1,7 @@
+## v0.12.1
+
+- Move newly generated recurring income on weekends to the preceding Friday, preserving the scheduled reference month and recurrence anchor. Existing generated transactions remain unchanged.
+
 ## v0.12.0
 
 - Align transaction and recurrence amounts and actions in responsive rows.

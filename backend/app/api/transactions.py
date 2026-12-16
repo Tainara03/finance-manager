@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
-from datetime import date
+from datetime import date, timedelta
 from calendar import monthrange
 from uuid import uuid4
 from app.core.db import Session
@@ -27,6 +27,17 @@ def assign(r,e,d):
 def occurrence(entry, i):
     y,m=divmod(entry.date.year*12+entry.date.month-1+i*(12 if entry.repeat=='yearly' else 1),12)
     return date(y,m+1,min(entry.date.day,monthrange(y,m+1)[1]))
+
+def income_business_date(entry, scheduled):
+    if entry.kind == 'receita' and entry.repeat != 'none' and scheduled.weekday() >= 5:
+        return scheduled - timedelta(days=scheduled.weekday() - 4)
+    return scheduled
+
+
+def assign_occurrence(row, entry, scheduled):
+    assign(row, entry, income_business_date(entry, scheduled))
+    row.month = reference_month(scheduled, entry.reference_offset)
+
 
 def invoice_date(card, purchase, month=None):
     if month:
@@ -57,7 +68,7 @@ def extend(s, rule, horizon):
         except ValueError: break
         if e.end_mode=='date' and d>e.end_date: break
         if d>horizon and rule.generated>0 and e.end_mode!='count': break
-        r=Transaction(series=rule.id); assign(r,e,d)
+        r=Transaction(series=rule.id); assign_occurrence(r,e,d)
         if e.card_id:
             card=s.get(Card,e.card_id)
             if card:
@@ -77,7 +88,7 @@ def enriched(s,r):
     rule=s.get(Recurrence,r.series) if r.series else None
     if rule and rule.active:
         e=Entry.model_validate(rule.config)
-        result.update(repeat=e.repeat,count=max(1,e.count-sum(1 for i in range(min(rule.generated,e.count)) if occurrence(e,i).isoformat()<r.date)) if e.end_mode=='count' else e.count,end_mode=e.end_mode,end_date=e.end_date.isoformat() if e.end_date else None)
+        result.update(repeat=e.repeat,count=max(1,e.count-sum(1 for i in range(min(rule.generated,e.count)) if income_business_date(e, occurrence(e,i)).isoformat()<r.date)) if e.end_mode=='count' else e.count,end_mode=e.end_mode,end_date=e.end_date.isoformat() if e.end_date else None)
     elif r.series and not rule:
         rows=list(s.scalars(select(Transaction).where(Transaction.series==r.series,Transaction.date>=r.date).order_by(Transaction.date)))
         result.update(repeat='yearly' if len(rows)>1 and int(rows[1].date[:4])-int(rows[0].date[:4])==1 and rows[1].date[5:7]==rows[0].date[5:7] else 'monthly',count=len(rows))
@@ -193,6 +204,15 @@ def update(id:int,entry:Entry,scope:str='one'):
             if r.series:
                 old=s.get(Recurrence,r.series)
                 if old:
+                    original = Entry.model_validate(old.config)
+                    if original.kind == 'receita' and entry.kind == 'receita' and entry.repeat != 'none' and entry.date.isoformat() == r.date:
+                        for i in range(old.generated):
+                            scheduled = occurrence(original, i)
+                            if income_business_date(original, scheduled).isoformat() == r.date:
+                                if entry.reference_offset == out(r)['reference_offset']:
+                                    entry.reference_offset = original.reference_offset
+                                entry.date = scheduled
+                                break
                     old.active=False
                     old.ended_on=date.today().isoformat()
                 for other in s.scalars(select(Transaction).where(Transaction.series==r.series,Transaction.date>=r.date)):
@@ -201,7 +221,11 @@ def update(id:int,entry:Entry,scope:str='one'):
             if entry.repeat!='none':
                 rule=Recurrence(id=str(uuid4()),config=entry.model_dump(mode='json'),generated=1,active=True); s.add(rule); r.series=rule.id
                 extend(s,rule,horizon_for())
-        assign(r,entry,entry.date); s.commit(); return enriched(s,r)
+        if scope == "future" and entry.repeat != "none":
+            assign_occurrence(r, entry, entry.date)
+        else:
+            assign(r,entry,entry.date)
+        s.commit(); return enriched(s,r)
 
 @router.delete('/transactions/{id}',status_code=204)
 def delete(id:int,scope:str='one'):
