@@ -1,3 +1,8 @@
+## [0.7.2]
+
+- Compact transaction date navigation and remove redundant current-day shortcuts from the form.
+- Simplify reference month selection and default new transactions to the current local date.
+
 ## [0.7.1]
 
 - Add reusable date and month navigation with external arrows and current-period shortcuts.

@@ -3,14 +3,14 @@ import {ControlValueAccessor, NG_VALUE_ACCESSOR, NG_VALIDATORS, Validator, Abstr
 import {CommonModule} from '@angular/common';
 
 @Component({selector:'app-date-field',standalone:true,imports:[CommonModule],providers:[{provide:NG_VALUE_ACCESSOR,useExisting:forwardRef(()=>DateFieldComponent),multi:true},{provide:NG_VALIDATORS,useExisting:forwardRef(()=>DateFieldComponent),multi:true}],template:`
-<div class="date-navigation">
-<button type="button" aria-label="Anterior" [disabled]="disabled || !canMove(-1)" (click)="move(-1)">‹</button>
+<div class="date-navigation" [class.compact]="compact" [class.no-arrows]="!showArrows">
+<button *ngIf="showArrows" type="button" aria-label="Anterior" [disabled]="disabled || !canMove(-1)" (click)="move(-1)">‹</button>
 <input [type]="mode" [value]="value" [min]="min" [max]="'9999-'+(mode==='month'?'12':'12-31')" [disabled]="disabled" (change)="choose($event)" (blur)="touch()" [attr.aria-label]="mode==='month'?'Mês e ano':'Data'">
-<button type="button" aria-label="Próximo" [disabled]="disabled || !canMove(1)" (click)="move(1)">›</button>
-<button type="button" class="date-today" [disabled]="disabled || !allowed(current())" (click)="commit(current())">{{mode==='month'?'Mês atual':'Hoje'}}</button>
+<button *ngIf="showArrows" type="button" aria-label="Próximo" [disabled]="disabled || !canMove(1)" (click)="move(1)">›</button>
+<button *ngIf="showToday" type="button" class="date-today" [disabled]="disabled || !allowed(current())" (click)="commit(current())">{{mode==='month'?'Mês atual':'Hoje'}}</button>
 </div>`})
 export class DateFieldComponent implements ControlValueAccessor, Validator {
- @Input() mode:'date'|'month'='date'; @Input() min='';
+ @Input() mode:'date'|'month'='date'; @Input() min=''; @Input() compact=false; @Input() showArrows=true; @Input() showToday=true;
  value=''; disabled=false;
  private change:(value:string)=>void=()=>{}; touch=()=>{};
  writeValue(value:string|null){this.value=value||''}
