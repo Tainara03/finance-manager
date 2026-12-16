@@ -47,6 +47,12 @@ def invoice_date(card, purchase, month=None):
         y,m0=divmod(purchase.year*12+purchase.month-1+offset,12); m=m0+1
     return date(y,m,min(card.due_day,monthrange(y,m)[1]))
 
+def assign_invoice(row, entry, due):
+    adjusted = due - timedelta(days=max(0, due.weekday()-4))
+    assign(row, entry, adjusted)
+    row.month = due.strftime('%Y-%m')
+
+
 def validate_card(s,e,existing=None):
     if e.card_id is not None:
         card=s.get(Card,e.card_id)
@@ -72,7 +78,7 @@ def extend(s, rule, horizon):
         if e.card_id:
             card=s.get(Card,e.card_id)
             if card:
-                r.purchase_date=d.isoformat(); due=invoice_date(card,d); r.date=due.isoformat(); r.month=reference_month(due,e.reference_offset)
+                r.purchase_date=d.isoformat(); due=invoice_date(card,d); assign_invoice(r,e,due)
         s.add(r); rule.generated+=1
 
 def horizon_for(month=None):
@@ -172,7 +178,7 @@ def create(entry:Entry):
             for i in range(entry.first_installment-1,entry.installments):
                 y,m=divmod(first.year*12+first.month-1+i-entry.first_installment+1,12)
                 due=date(y,m+1,min(card.due_day if card else first.day,monthrange(y,m+1)[1]))
-                row=Transaction(); assign(row,entry,due); row.purchase_date=entry.date.isoformat(); row.installment_group=group
+                row=Transaction(); (assign_invoice if card else assign)(row,entry,due); row.purchase_date=entry.date.isoformat(); row.installment_group=group
                 row.installment_number=i+1 if group else None; row.installment_count=entry.installments if group else None
                 row.planned=row.actual=entry.amount//entry.installments+int(i<entry.amount%entry.installments)
                 s.add(row)
@@ -191,20 +197,27 @@ def update(id:int,entry:Entry,scope:str='one'):
     with Session() as s:
         r=s.get(Transaction,id)
         if not r: raise HTTPException(404)
-        validate_card(s,entry,r.card_id)
+        card=validate_card(s,entry,r.card_id)
         if r.installment_group:
             if entry.kind != "despesa": raise HTTPException(422, "Parcela existente deve permanecer como despesa")
             if entry.repeat!='none': raise HTTPException(422,'Parcela não pode virar recorrência')
             if scope=='future':
                 for other in s.scalars(select(Transaction).where(Transaction.installment_group==r.installment_group,Transaction.installment_number>r.installment_number)):
-                    y,m=divmod(entry.date.year*12+entry.date.month-1+other.installment_number-r.installment_number,12)
-                    assign(other,entry,date(y,m+1,min(entry.date.day,monthrange(y,m+1)[1])))
-            assign(r,entry,entry.date); s.commit(); return enriched(s,r)
+                    base = date.fromisoformat(r.month+'-01') if card and entry.date.isoformat()==r.date else entry.date
+                    y,m=divmod(base.year*12+base.month-1+other.installment_number-r.installment_number,12)
+                    (assign_invoice if card else assign)(other,entry,date(y,m+1,min(card.due_day if card else entry.date.day,monthrange(y,m+1)[1])))
+            if card:
+                base = date.fromisoformat(r.month+'-01') if entry.date.isoformat()==r.date else entry.date
+                assign_invoice(r,entry,invoice_date(card,base,base.strftime('%Y-%m')))
+            else: assign(r,entry,entry.date)
+            s.commit(); return enriched(s,r)
         if scope=='future':
             if r.series:
                 old=s.get(Recurrence,r.series)
                 if old:
                     original = Entry.model_validate(old.config)
+                    if card and r.purchase_date and entry.date.isoformat() == r.date:
+                        entry.date = date.fromisoformat(r.purchase_date)
                     if original.kind == 'receita' and entry.kind == 'receita' and entry.repeat != 'none' and entry.date.isoformat() == r.date:
                         for i in range(old.generated):
                             scheduled = occurrence(original, i)
@@ -223,8 +236,14 @@ def update(id:int,entry:Entry,scope:str='one'):
                 extend(s,rule,horizon_for())
         if scope == "future" and entry.repeat != "none":
             assign_occurrence(r, entry, entry.date)
+            if card:
+                r.purchase_date=entry.date.isoformat()
+                assign_invoice(r,entry,invoice_date(card,entry.date))
         else:
-            assign(r,entry,entry.date)
+            if card:
+                base = date.fromisoformat(r.month+'-01') if entry.date.isoformat()==r.date else entry.date
+                assign_invoice(r,entry,invoice_date(card,base,base.strftime('%Y-%m')))
+            else: assign(r,entry,entry.date)
         s.commit(); return enriched(s,r)
 
 @router.delete('/transactions/{id}',status_code=204)

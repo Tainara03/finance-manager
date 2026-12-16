@@ -1,3 +1,7 @@
+## v0.12.2
+
+- Use the invoice month as the reference month for card expenses and anticipate weekend due dates to Friday. Hide the redundant reference field for registered cards.
+
 ## v0.12.1
 
 - Move newly generated recurring income on weekends to the preceding Friday, preserving the scheduled reference month and recurrence anchor. Existing generated transactions remain unchanged.
