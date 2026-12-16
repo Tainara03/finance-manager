@@ -1,6 +1,12 @@
-## v0.13.0
+## [0.13.2] - 2026-12-16
+
+- Sort movements by descending charge date, then purchase date, then ID before pagination.
+
+## [0.13.1] - 2026-12-16
 
 - Allow overlapping planning categories with a non-blocking notice; show monthly cash flow, allocated income percentages and goal utilization.
+
+## v0.13.0
 
 - Add browser theme preference, filtered movement totals, client-side pagination and necessity drill-down.
 - Keep installment selection independent of quantity input and show estimated installment amount.
