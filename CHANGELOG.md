@@ -1,3 +1,10 @@
+## [0.11.0] - 2026-12-16
+
+### Added
+- Portfolio overview with contributions, opening balances, withdrawals, adjustments, transfers and category goals.
+- Portfolio history and responsible-person filter.
+- Migration 0007 for portfolio events and goals.
+
 ## [0.10.1] - 2026-12-16
 
 ### Fixed

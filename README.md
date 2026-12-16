@@ -47,3 +47,7 @@ Back up `backend/data` before updating. Run `start.bat` after installing depende
 ## Version 0.10
 
 The Visão geral screen combines monthly management indicators, accumulated reports and projections. No database migration or new dependencies are required. Actual status continues to be inferred from transaction dates.
+
+## Patrimônio
+
+A aba Patrimônio usa a data real dos aportes de cofrinho e investimento. O saldo inicial deve excluir aportes já cadastrados. Resgates, ajustes e transferências patrimoniais não alteram o orçamento; registre separadamente entradas ou saídas do orçamento quando necessário. Metas são familiares por categoria. Faça backup do banco antes de executar a migração 0007.
