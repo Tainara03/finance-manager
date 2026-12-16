@@ -26,6 +26,7 @@ export class AppComponent {
  groups(field:'category'|'necessity'){const m=new Map<string,number>();for(const r of this.filtered.filter(r=>r.kind==='despesa'))m.set(r[field],(m.get(r[field])||0)+r.amount);return [...m.entries()].sort((a,b)=>b[1]-a[1])}
  get trend(){let acc=0;return [...new Set(this.filtered.map(r=>this.monthFor(r)))].sort().map(m=>{const rs=this.filtered.filter(r=>this.monthFor(r)===m);acc+=this.balance(rs);return {m,r:this.total('receita',rs),d:this.total('despesa',rs),c:this.total('cofrinho',rs),i:this.total('investimento',rs),acc}})}
  get maxTrend(){return Math.max(1,...this.trend.flatMap(t=>[t.r,t.d,t.c,t.i,Math.abs(t.acc)]))}
+ parseMoney(v:string){return Number(String(v).replace(/\D/g,''))/100}
  money(v:number){return (v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
  edit(r:Entry){this.form={...r,repeat:'none',count:12};this.value=r.amount/100;this.scope='one';this.tab='Lançamentos';this.advanced=true;this.month=r.date.slice(0,7)}
  reset(){this.form=this.blank();this.value=0;this.scope='one'}

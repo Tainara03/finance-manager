@@ -3,3 +3,5 @@ nav{margin:16px 0}nav button{background:white;color:#285e4b}nav button.selected{
 
 .table-scroll{overflow-x:auto}.params-table{width:100%;border-collapse:collapse;text-align:left}.params-table th,.params-table td{padding:12px 8px;border-bottom:1px solid #ddd}.params-table th button{font-weight:600}.params-table td:last-child{white-space:nowrap}
 .budget-rule{border:1px solid #dce5df;border-radius:8px;padding:12px;margin:12px 0}.budget-rule details{margin:10px 0}.budget-split{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0}.budget-split input{width:100px}
+
+.reference-field input{width:100%}.inflow{color:#24754d}.outflow{color:#a33b3b}.entry .inflow,.entry .outflow{font-variant-numeric:tabular-nums;font-weight:600}form label{min-width:0;flex:1 1 160px}form label input,form label select{width:100%}

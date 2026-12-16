@@ -39,5 +39,6 @@ export class PlanningComponent implements OnInit {
  get current(){return this.result(this.config.mode==='individual'?this.person:undefined)}
  total(field:'income'|'savings'|'investments'){return this.results.reduce((s,r)=>s+r[field],0)}
  actual(kind:string,category?:string,person?:string){return this.rows.filter(r=>r.kind===kind&&(r.reference_month||r.date.slice(0,7))===this.month&&r.date<=this.today&&(!category||r.category===category)&&(!person||r.person===person)).reduce((s,r)=>s+r.amount,0)}
+ parseMoney(v:string){return Number(String(v).replace(/\D/g,''))/100}
  money(v:number){return (v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 }

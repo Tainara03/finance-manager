@@ -107,3 +107,7 @@ Até a implementação de autenticação e autorização, manter a aplicação r
 - Categorias por tipo, subcategorias opcionais e formas de pagamento.
 - Preenchimento inicial idempotente e opção Outros protegida.
 - Migração 0003 preserva lançamentos existentes.
+
+### Ajustes da v0.6.0
+- Alinhamento do mês de referência e remoção da nota inline.
+- Campos monetários em BRL e sinal das movimentações na listagem.
