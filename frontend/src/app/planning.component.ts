@@ -5,14 +5,15 @@ import {HttpClient} from '@angular/common/http';
 type Entry = {kind:string; person:string; category:string; date:string; amount:number};
 type Param = {group:string; name:string; active:boolean};
 type Rule = {minimum:number; savings:number; investments:number; savings_split:Record<string,number>; investments_split:Record<string,number>};
-type Config = {mode:'joint'|'individual'; plans:Record<string,Rule[]>; ongoing:boolean};
+type Destination = {name:string;kind:string;category:string;method:string;value:number};
+type Config = {mode:'joint'|'individual'; plans:Record<string,Rule[]>; ongoing:boolean;destinations?:Record<string,Destination[]>};
 @Component({selector:'app-planning',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./planning.component.html'})
 export class PlanningComponent implements OnInit {
  @Input() rows:Entry[]=[]; @Input() params:Param[]=[]; @Input() today='';
  http=inject(HttpClient); month=''; base='all'; person=''; simulation=0; message=''; loading=true; dirty=false;
  config:Config={mode:'joint',plans:{},ongoing:true};
  ngOnInit(){this.month=this.today.slice(0,7);this.load()}
- load(){this.loading=true;this.message='';this.dirty=false;this.http.get<Config>('/api/budgets/'+this.month).subscribe({next:c=>{this.config=c;this.ensure();this.loading=false},error:()=>{this.message='Falha ao carregar planejamento.';this.loading=false}})}
+ load(){this.loading=true;this.message='';this.dirty=false;this.http.get<Config>('/api/budgets/'+this.month).subscribe({next:c=>{this.config=c;this.config.destinations??={};this.ensure();this.loading=false},error:()=>{this.message='Falha ao carregar planejamento.';this.loading=false}})}
  changeMonth(event:Event){const value=(event.target as HTMLInputElement).value;if(this.dirty&&!confirm('Descartar alterações não salvas?')){(event.target as HTMLInputElement).value=this.month;return}this.month=value;this.load()}
  blank(minimum=0):Rule{return {minimum,savings:0,investments:0,savings_split:{},investments_split:{}}}
  get people(){return [...new Set([...this.params.filter(p=>p.group==='person'&&p.active).map(p=>p.name),...this.rows.filter(r=>r.date.startsWith(this.month)).map(r=>r.person),...Object.keys(this.config.plans).filter(k=>k.startsWith('person:')).map(k=>k.slice(7))])].sort()}
@@ -24,7 +25,14 @@ export class PlanningComponent implements OnInit {
  split(rule:Rule,kind:string){return kind==='cofrinho'?rule.savings_split:rule.investments_split}
  splitTotal(rule:Rule,kind:string){return Object.values(this.split(rule,kind)).reduce((a,b)=>a+(Number(b)||0),0)}
  get valid(){return Object.values(this.config.plans).every(rs=>rs.length>0&&rs.some(r=>r.minimum===0)&&new Set(rs.map(r=>r.minimum)).size===rs.length&&rs.every(r=>[r.minimum,r.savings,r.investments,...Object.values(r.savings_split),...Object.values(r.investments_split)].every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0)&&r.savings+r.investments<=100&&this.splitTotal(r,'cofrinho')<=100&&this.splitTotal(r,'investimento')<=100))}
- save(){if(!this.valid)return;this.http.put<Config>('/api/budgets/'+this.month,this.config).subscribe({next:()=>{this.message='Planejamento salvo.';this.dirty=false},error:()=>this.message='Não foi possível salvar. Verifique os percentuais.'})}
+ editing=false;
+ get destinations(){this.config.destinations??={};return this.config.destinations[this.key]??=[]}
+ addDestination(){this.destinations.push({name:'',kind:'despesa',category:'',method:'percent',value:0});this.dirty=true}
+ get destinationValid(){const ds=this.destinations;return ds.every((d,i)=>d.name.trim()&&Number.isFinite(d.value)&&d.value>=0&&!ds.slice(0,i).some(o=>o.kind===d.kind&&(!o.category||!d.category||o.category===d.category)))&&ds.filter(d=>d.method==='percent').reduce((s,d)=>s+d.value,0)<=100&&ds.filter(d=>d.method==='remaining').length<=1}
+ get availableIncome(){return this.income(this.config.mode==='individual'?this.person:undefined)+Math.round((Number(this.simulation)||0)*100)}
+ allocation(d:Destination):number {if(d.method==='remaining')return Math.max(0,this.availableIncome-this.destinations.filter(x=>x.method!=='remaining').reduce((s,x)=>s+this.allocation(x),0));return Math.round(d.method==='fixed'?d.value*100:this.availableIncome*d.value/100)}
+ get allocated(){return this.destinations.reduce((s,d)=>s+this.allocation(d),0)}
+ save(){if(!this.valid||!this.destinationValid)return;this.http.put<Config>('/api/budgets/'+this.month,this.config).subscribe({next:()=>{this.message='Planejamento salvo.';this.dirty=false},error:()=>this.message='Não foi possível salvar. Verifique os percentuais.'})}
  income(person?:string){return this.rows.filter(r=>r.kind==='receita'&&r.date.startsWith(this.month)&&(!person||r.person===person)&&(this.base==='all'||(this.base==='actual'?r.date<=this.today:r.date>this.today))).reduce((s,r)=>s+r.amount,0)}
  result(person?:string){const income=this.income(person)+(this.config.mode==='joint'||person===this.person?Math.round((Number(this.simulation)||0)*100):0);const rules=this.config.plans[person?'person:'+person:'household']||[];const rule=[...rules].sort((a,b)=>b.minimum-a.minimum).find(r=>r.minimum*100<=income)||this.blank();return {income,rule,savings:Math.round(income*rule.savings/100),investments:Math.round(income*rule.investments/100)}}
  get results(){return this.config.mode==='joint'?[this.result()]:this.people.map(p=>this.result(p))}

@@ -23,13 +23,27 @@ class Rule(BaseModel):
                 raise ValueError('Distribuição interna inválida')
         return self
 
+class Destination(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    kind: Literal['despesa', 'cofrinho', 'investimento']
+    category: str = ''
+    method: Literal['percent', 'fixed', 'remaining'] = 'percent'
+    value: float = Field(ge=0)
+
 class Config(BaseModel):
     mode: Literal['joint', 'individual'] = 'joint'
     plans: dict[str, list[Rule]] = Field(default_factory=dict)
     ongoing: bool = True
+    destinations: dict[str, list[Destination]] = Field(default_factory=dict)
 
     @model_validator(mode='after')
     def validate_rules(self):
+        for destinations in self.destinations.values():
+            if sum(d.value for d in destinations if d.method == 'percent') > 100 or sum(d.method == 'remaining' for d in destinations) > 1:
+                raise ValueError('Distribuição inválida')
+            for i, d in enumerate(destinations):
+                if any(d.kind == other.kind and (not d.category or not other.category or d.category == other.category) for other in destinations[:i]):
+                    raise ValueError('Categorias sobrepostas')
         for rules in self.plans.values():
             mins = [r.minimum for r in rules]
             if not mins or 0 not in mins or len(set(mins)) != len(mins):

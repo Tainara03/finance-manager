@@ -7,14 +7,14 @@ type Entry={id?:number;description:string;kind:string;person:string;category:str
 type Param={id?:number;group:string;name:string;active:boolean};
 @Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,PlanningComponent],templateUrl:'./app.component.html'})
 export class AppComponent {
- http=inject(HttpClient); today=this.localDate(); month=this.today.slice(0,7); start=this.today.slice(0,4)+'-01'; end=this.today.slice(0,4)+'-12'; rows:Entry[]=[]; params:Param[]=[]; tab='Mensal'; mode='all'; error=''; kinds=['receita','despesa','cofrinho','investimento']; form=this.blank(); value=0; scope='one'; pg='despesa'; pn=''; paramGroup='all'; search=''; sortKey:'group'|'name'|'active'='group'; ascending=true; editing:Param|null=null; groupsList=['person','receita','despesa','cofrinho','investimento','necessity','payment']; subKind='despesa'; subCategory='';
+ http=inject(HttpClient); today=this.localDate(); month=this.today.slice(0,7); start=this.today.slice(0,4)+'-01'; end=this.today.slice(0,4)+'-12'; rows:Entry[]=[]; params:Param[]=[]; tab='Início'; advanced=false; report='Evolução'; mode='all'; error=''; kinds=['receita','despesa','cofrinho','investimento']; form=this.blank(); value=0; scope='one'; pg='despesa'; pn=''; paramGroup='all'; search=''; sortKey:'group'|'name'|'active'='group'; ascending=true; editing:Param|null=null; groupsList=['person','receita','despesa','cofrinho','investimento','necessity','payment']; subKind='despesa'; subCategory='';
  constructor(){this.load();this.loadParams()}
  localDate(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
  blank():Entry{return {description:'',kind:'despesa',person:'Outros',category:'Outros',necessity:'Outros',subcategory:'',payment:'Outros',date:this.month===this.today.slice(0,7)?this.today:this.month+'-01',amount:0,repeat:'none',count:12}}
  load(){this.today=this.localDate();this.http.get<Entry[]>('/api/transactions').subscribe({next:r=>{this.rows=r;this.error=''},error:()=>this.error='Falha ao consultar lançamentos.'})}
  loadParams(){this.http.get<Param[]>('/api/parameters').subscribe({next:p=>this.params=p,error:()=>this.error='Falha ao consultar parâmetros.'})}
  options(g:string,current:string){return [...new Set([...this.params.filter(p=>p.group===g&&p.active&&p.name!=='Outros').map(p=>p.name),...(current&&this.form.id&&current!=='Outros'?[current]:[]),'Outros'])]}
- get selected(){return this.rows.filter(r=>this.tab==='Mensal'?r.date.slice(0,7)===this.month:this.tab==='Projeções'?r.date>this.today:r.date.slice(0,7)>=this.start&&r.date.slice(0,7)<=this.end)}
+ get selected(){return this.rows.filter(r=>['Início','Lançamentos'].includes(this.tab)?r.date.slice(0,7)===this.month:this.tab==='Relatórios'&&this.report==='Projeções'?r.date>this.today:r.date.slice(0,7)>=this.start&&r.date.slice(0,7)<=this.end)}
  actualFilter=(r:Entry)=>r.date<=this.today;
  get filtered(){return this.selected.filter(r=>this.mode==='all'||(this.mode==='actual'?r.date<=this.today:r.date>this.today))}
  total(k:string,rows=this.filtered){return rows.filter(r=>r.kind===k).reduce((s,r)=>s+r.amount,0)}
@@ -23,7 +23,7 @@ export class AppComponent {
  get trend(){let acc=0;return [...new Set(this.filtered.map(r=>r.date.slice(0,7)))].sort().map(m=>{const rs=this.filtered.filter(r=>r.date.startsWith(m));acc+=this.balance(rs);return {m,r:this.total('receita',rs),d:this.total('despesa',rs),c:this.total('cofrinho',rs),i:this.total('investimento',rs),acc}})}
  get maxTrend(){return Math.max(1,...this.trend.flatMap(t=>[t.r,t.d,t.c,t.i,Math.abs(t.acc)]))}
  money(v:number){return (v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
- edit(r:Entry){this.form={...r,repeat:'none',count:12};this.value=r.amount/100;this.scope='one';this.tab='Mensal';this.month=r.date.slice(0,7)}
+ edit(r:Entry){this.form={...r,repeat:'none',count:12};this.value=r.amount/100;this.scope='one';this.tab='Lançamentos';this.advanced=true;this.month=r.date.slice(0,7)}
  reset(){this.form=this.blank();this.value=0;this.scope='one'}
  save(){const body={...this.form,amount:Math.round(this.value*100),necessity:this.form.kind==='despesa'?this.form.necessity:'Não se aplica'};const req=this.form.id?this.http.put('/api/transactions/'+this.form.id,body,{params:{scope:this.scope}}):this.http.post('/api/transactions',body);req.subscribe({next:()=>{this.month=body.date.slice(0,7);this.reset();this.load()},error:()=>this.error='Não foi possível salvar. Verifique os campos.'})}
  remove(r:Entry){if(confirm('Excluir este lançamento?'))this.http.delete('/api/transactions/'+r.id).subscribe({next:()=>this.load(),error:()=>this.error='Falha ao excluir.'})}

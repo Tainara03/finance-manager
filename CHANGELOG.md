@@ -1,3 +1,10 @@
+## [0.5.0]
+
+- Simplified navigation and optional transaction fields.
+- Flexible planning destinations with percentage, fixed amount or remaining income.
+- Legacy budget rules retained in storage.
+- No database schema changes.
+
 ## [0.4.0]
 
 - Planejamento conjunto ou individual, com vigência mensal.
