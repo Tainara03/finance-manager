@@ -11,3 +11,11 @@ class Transaction(Base):
     month: Mapped[str]
     planned: Mapped[int]
     actual: Mapped[int]
+    date: Mapped[str | None]
+    series: Mapped[str | None]
+class Parameter(Base):
+    __tablename__='parameters'
+    id: Mapped[int]=mapped_column(primary_key=True)
+    group: Mapped[str]
+    name: Mapped[str]
+    active: Mapped[bool]=mapped_column(default=True)

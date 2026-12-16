@@ -1,0 +1,76 @@
+# Changelog — Finance Manager
+
+Histórico de alterações do projeto. As versões 0.1.0 e 0.2.0 correspondem aos pacotes originalmente distribuídos como 0.1 e 0.2. O projeto está em desenvolvimento.
+
+## [0.2.0] — 2026-12-15
+
+### Adicionado
+- Recorrências mensais e anuais para receitas, despesas, cofrinhos e investimentos, com quantidade definida de ocorrências (até 120).
+- Edição de uma ocorrência individual ou desta e das próximas ocorrências da série, preservando as datas das demais.
+- Data completa para cada lançamento, com ajuste de recorrências ao último dia de meses mais curtos.
+- Tela de parâmetros: cadastro, renomeação e ativação/desativação de responsáveis, categorias por tipo de lançamento e níveis de necessidade.
+- Categorias iniciais para receitas (salário, 13º, PLR, férias, renda extra), despesas, cofrinhos e investimentos.
+- Visão geral acumulada com seleção de intervalo de meses.
+- Gráficos de despesas por categoria e necessidade e evolução financeira mensal, incluindo resultado livre acumulado.
+- Tela de projeções baseada nos lançamentos futuros cadastrados.
+- Migração Alembic `0002_planning` e instruções de atualização em `ATUALIZAR.md`.
+
+### Alterado
+- Navegação organizada em Mensal, Visão geral, Projeções e Parâmetros.
+- Situação determinada pela data: até hoje, realizado; após hoje, previsto. Não representa confirmação de pagamento.
+- Um único valor por lançamento na interface, editável conforme a previsão se concretiza.
+- Parâmetros passam a ser gerenciados pela aplicação, com persistência no SQLite. Renomeações atualizam os lançamentos vinculados.
+- Gráficos implementados em CSS, sem novas dependências de gráficos.
+
+### Removido
+- Seletor global de pessoa no topo; o responsável continua registrado em cada lançamento.
+- Preenchimento manual de valores separados de previsto e realizado na interface.
+
+### Migração e compatibilidade
+- Fazer backup do projeto e do banco `backend/data/financeiro.db` antes de atualizar.
+- Preservar `.venv`, `node_modules` e `backend/data`.
+- Executar no backend: `.\.venv\Scripts\python.exe -m alembic upgrade head`.
+- Registros antigos recebem o dia 01 do mês original. A interface usa o valor realizado antigo quando diferente de zero; caso contrário, usa o previsto. Os valores originais permanecem no banco até a edição do registro.
+- Conferir datas e valores após a migração.
+
+### Validação e limitações
+- Testes automatizados do backend reportados como aprovados na entrega. Compilação Angular e migração sobre o banco real do usuário não validadas.
+- Recorrência sem término e edição de toda a série ainda não implementadas. A exclusão pela interface é individual.
+- A data de referência é calculada no frontend e atualizada ao consultar os lançamentos; não há atualização automática garantida à meia-noite com a tela aberta.
+- Projeções incluem apenas compromissos cadastrados; não estimam despesas desconhecidas.
+
+## [0.1.0] — 2026-12-13
+
+### Adicionado
+- Estrutura inicial do repositório com frontend Angular/TypeScript, backend Python/FastAPI, SQLAlchemy, SQLite e Alembic.
+- API REST e documentação Swagger.
+- Migração inicial do banco `0001_initial`.
+- Cadastro, consulta, edição e exclusão de lançamentos, com persistência local.
+- Quatro tipos de movimentação: receita, despesa, cofrinho e investimento.
+- Identificação do responsável, categoria e necessidade.
+- Controle mensal de valores previstos e realizados, armazenados em centavos.
+- Filtros por mês e pessoa.
+- Resumo financeiro mensal e gráficos de despesas por categoria e necessidade.
+- Interface responsiva com CSS puro.
+- Configuração Docker Compose, Dockerfiles, `.gitignore`, documentação e roadmap.
+
+### Validação e limitações
+- Teste CRUD do backend reportado como aprovado na entrega; execução local posteriormente confirmada pelo usuário com Python 3.13 e Windows/VS Code.
+- Compilação e execução via Docker não validadas na entrega.
+- Cofrinhos e investimentos representam valores destinados, não saldos patrimoniais ou rentabilidade.
+- Sem rastreamento de saldo por banco ou divisão de despesas entre o casal, conforme escopo do projeto.
+
+## [Não lançado]
+
+### Planejado
+- Cartões de crédito, faturas e compras parceladas.
+- Recorrências por tempo indeterminado e gerenciamento completo de séries.
+- Subcategorias, formas de pagamento e demais parâmetros.
+- Orçamento por categoria e análises detalhadas de despesas.
+- Metas de cofrinhos, retiradas e resgates de investimentos.
+- Autenticação, autorização e acesso compartilhado seguro.
+- Importação de extratos, exportação e backups automatizados.
+- PWA e acesso remoto privado via Tailscale.
+
+### Segurança
+Até a implementação de autenticação e autorização, manter a aplicação restrita ao computador local, utilizando dados de teste. Não expor portas à rede ou à internet nem habilitar acesso remoto.

@@ -1,4 +1,4 @@
-# Finance Manager — versão 0.1
+# Finance Manager
 
 Base local de orçamento familiar. **Sem autenticação nesta versão: não exponha à rede, nem ao Tailscale, nem use dados reais antes de implementar segurança.** A porta Docker está limitada ao loopback.
 
