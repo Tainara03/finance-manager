@@ -302,7 +302,11 @@ def delete_parameter(id: int):
         p=s.get(Parameter,id)
         if not p or p.group=='system': raise HTTPException(404)
         if p.name=='Outros' and p.group!='person': raise HTTPException(400,'Parâmetro protegido')
-        if p.group == 'person' and (s.scalar(select(Card.id).where(Card.owner == p.name).limit(1)) is not None or any(r.config.get('person') == p.name for r in s.scalars(select(Recurrence).where(Recurrence.active == True)))): raise HTTPException(409, 'Responsável em uso. Desative-o para preservar o histórico.')
+        if p.group == 'person':
+            owners = list(s.scalars(select(Card).where(Card.owner == p.name)))
+            rules = [r for r in s.scalars(select(Recurrence).where(Recurrence.active == True)) if r.config.get('person') == p.name]
+            references = [f'Cartão: {c.name}' for c in owners] + [f'Recorrência: {r.config.get("description", r.id)}' for r in rules]
+            if references: raise HTTPException(409, 'Responsável em uso: ' + '; '.join(references))
         if portfolio_reference(s,p): raise HTTPException(409,'Parâmetro usado no patrimônio.')
         if budget_reference(s,p): raise HTTPException(409,'Parâmetro usado em planejamento.')
         q,_=linked(p)
@@ -342,3 +346,15 @@ def update_card(id:int,card:CardInput):
         if not c: raise HTTPException(404)
         for k,v in card.model_dump().items(): setattr(c,k,v)
         s.commit(); return {'ok':True}
+
+
+@router.delete('/cards/{id}', status_code=204)
+def delete_card(id: int):
+    with Session() as s:
+        card = s.get(Card, id)
+        if not card: raise HTTPException(404, 'Cartão não encontrado')
+        if s.scalar(select(Transaction.id).where(Transaction.card_id == id).limit(1)) is not None:
+            raise HTTPException(409, 'Cartão em uso em lançamentos. Desative-o para preservar o histórico.')
+        if any(r.config.get('card_id') == id for r in s.scalars(select(Recurrence).where(Recurrence.active == True))):
+            raise HTTPException(409, 'Cartão em uso em recorrências ativas. Desative-o para preservar o histórico.')
+        s.delete(card); s.commit()

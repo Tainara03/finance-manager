@@ -18,6 +18,10 @@ export class AppComponent {
  blankCard():Card{return {name:'',owner:'',closing_day:23,due_day:30,active:true}}
  loadCards(){this.http.get<Card[]>('/api/cards').subscribe({next:c=>this.cards=c,error:()=>this.error='Falha ao consultar cartões.'})}
  cardName(id?:number|null){return this.cards.find(c=>c.id===id)?.name||''}
+ cardDeleteTarget:Card|null=null; cardDeletePending=false; cardDeleteError='';
+ removeCard(c:Card){this.cardDeleteTarget=c;this.cardDeleteError=''}
+ closeCardDelete(){if(!this.cardDeletePending)this.cardDeleteTarget=null}
+ confirmCardDelete(){const c=this.cardDeleteTarget;if(!c?.id||this.cardDeletePending)return;this.cardDeletePending=true;this.http.delete('/api/cards/'+c.id).subscribe({next:()=>{this.cardDeletePending=false;this.cardDeleteTarget=null;if(this.cardForm.id===c.id)this.cardForm=this.blankCard();if(this.cardFilter===c.id)this.cardFilter=0;this.loadCards()},error:e=>{this.cardDeletePending=false;this.cardDeleteError=e.error?.detail||'Falha ao excluir cartão.'}})}
  editCard(c:Card){this.cardForm={...c}}
  saveCard(){const c=this.cardForm;const req=c.id?this.http.put('/api/cards/'+c.id,c):this.http.post('/api/cards',c);req.subscribe({next:()=>{this.cardForm=this.blankCard();this.loadCards()},error:()=>this.error='Cartão inválido.'})}
  suggestInvoice(){const c=this.cards.find(c=>c.id===this.form.card_id);if(!c||!this.form.date)return '';const [y,m,d]=this.form.date.split('-').map(Number);const offset=Number(d>=Math.min(c.closing_day,new Date(y,m,0).getDate()))+Number(c.due_day<=c.closing_day);const n=y*12+m-1+offset;return `${Math.floor(n/12)}-${String(n%12+1).padStart(2,'0')}`}

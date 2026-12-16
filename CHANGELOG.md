@@ -1,3 +1,9 @@
+## v0.11.3
+
+- Allow deletion of unused cards and report blocking references.
+- Identify cards and active recurrences blocking responsible-person deletion.
+- Display expense necessity in transaction list and clarify starting installment label.
+
 ## v0.11.2
 
 - Restrict payment methods to expenses and clear non-expense payment values.
