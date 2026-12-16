@@ -17,8 +17,8 @@ export class PortfolioComponent implements OnInit {
  form:Event=this.blank(); goal:Goal={kind:'cofrinho',category:'Outros',amount:0};
  operations:Record<string,string>={opening:'Saldo inicial',withdrawal:'Resgate',adjustment:'Ajuste de saldo',transfer:'Transferência'};
  ngOnInit(){this.form=this.blank();this.load()}
- blank():Event{return {kind:'cofrinho',category:'Outros',person:'Outros',date:this.today,operation:'opening',amount:0,description:'',destination_kind:'cofrinho',destination_category:'Outros',destination_person:'Outros'}}
- options(group:string,current=''){return [...new Set([...this.params.filter(p=>p.group===group&&p.active).map(p=>p.name),...(current?[current]:[]),'Outros'])].sort((a,b)=>a==='Outros'?1:b==='Outros'?-1:a.localeCompare(b,'pt-BR'))}
+ blank():Event{return {kind:'cofrinho',category:'Outros',person:'',date:this.today,operation:'opening',amount:0,description:'',destination_kind:'cofrinho',destination_category:'Outros',destination_person:''}}
+ options(group:string,current=''){return [...new Set([...this.params.filter(p=>p.group===group&&p.active).map(p=>p.name),...(current?[current]:[]),...(group==='person'?[]:['Outros'])])].sort((a,b)=>a==='Outros'?1:b==='Outros'?-1:a.localeCompare(b,'pt-BR'))}
  get people(){return [...new Set([...this.options('person'),...this.events.flatMap(e=>[e.person,e.destination_person||e.person]),...this.contributions.map(c=>c.person)])].sort()}
  load(){this.loading=true;this.http.get<{events:Event[];contributions:Contribution[];goals:Goal[]}>('/api/portfolio').subscribe({next:d=>{this.events=d.events;this.contributions=d.contributions;this.goals=d.goals;this.loading=false;this.error=''},error:()=>{this.loading=false;this.error='Não foi possível carregar o patrimônio.'}})}
  money(v:number){return (v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}

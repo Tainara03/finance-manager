@@ -142,6 +142,7 @@ def update(id:int,entry:Entry,scope:str='one'):
         if not r: raise HTTPException(404)
         validate_card(s,entry,r.card_id)
         if r.installment_group:
+            if entry.kind != "despesa": raise HTTPException(422, "Parcela existente deve permanecer como despesa")
             if entry.repeat!='none': raise HTTPException(422,'Parcela não pode virar recorrência')
             if scope=='future':
                 for other in s.scalars(select(Transaction).where(Transaction.installment_group==r.installment_group,Transaction.installment_number>r.installment_number)):
@@ -253,6 +254,7 @@ def linked(p):
     field = {'person':'person','necessity':'necessity','payment':'payment'}.get(p.group, 'category')
     q = select(Transaction).where(getattr(Transaction, field)==p.name)
     if field == 'category': q = q.where(Transaction.kind==p.group)
+    if field == "payment": q = q.where(Transaction.kind=="despesa")
     return q, field
 
 def portfolio_reference(s, p):
@@ -265,7 +267,10 @@ def portfolio_reference(s, p):
 def budget_reference(s, p):
     for plan in s.scalars(select(BudgetPlan)):
         plans = plan.config.get('plans', {})
-        if p.group == 'person' and 'person:'+p.name in plans: return True
+        if p.group == "person":
+            key = "person:" + p.name
+            if plan.config.get("destinations", {}).get(key): return True
+            if any(rule.get("savings") or rule.get("investments") or rule.get("savings_split") or rule.get("investments_split") for rule in plans.get(key, [])): return True
         if p.group in ('cofrinho', 'investimento'):
             field = 'savings_split' if p.group == 'cofrinho' else 'investments_split'
             if any(p.name in rule.get(field, {}) for rules in plans.values() for rule in rules): return True
@@ -304,6 +309,13 @@ def delete_parameter(id: int):
         if s.scalar(q.limit(1)) is not None: raise HTTPException(409,'Parâmetro em uso. Desative-o para preservar o histórico.')
         if p.group in KINDS:
             for child in s.scalars(select(Parameter).where(Parameter.group==sub_group(p.group,p.name))): s.delete(child)
+        if p.group == "person":
+            key = "person:" + p.name
+            for plan in s.scalars(select(BudgetPlan)):
+                config = dict(plan.config)
+                for field in ("plans", "destinations"):
+                    config[field] = {k:v for k,v in config.get(field, {}).items() if k != key}
+                plan.config = config
         s.delete(p); s.commit()
 
 class CardInput(BaseModel):

@@ -1,3 +1,11 @@
+## v0.11.2
+
+- Restrict payment methods to expenses and clear non-expense payment values.
+- Remove implicit responsible person defaults from planning and portfolio.
+- Allow deletion of responsible people referenced only by empty planning placeholders.
+- Preserve actual historical references.
+- Add database migration 0008.
+
 ## [0.11.1] - 2026-12-16
 
 ### Fixed

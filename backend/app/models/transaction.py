@@ -13,7 +13,7 @@ class Transaction(Base):
     actual: Mapped[int]
     date: Mapped[str | None]
     subcategory: Mapped[str] = mapped_column(default="")
-    payment: Mapped[str] = mapped_column(default="Outros")
+    payment: Mapped[str | None] = mapped_column()
     series: Mapped[str | None]
     card_id: Mapped[int | None]
     installment_group: Mapped[str | None]
