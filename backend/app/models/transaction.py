@@ -28,3 +28,10 @@ class BudgetPlan(Base):
     month: Mapped[str] = mapped_column(primary_key=True)
     config: Mapped[dict] = mapped_column(JSON)
     ongoing: Mapped[bool]
+
+class Recurrence(Base):
+    __tablename__ = 'recurrences'
+    id: Mapped[str] = mapped_column(primary_key=True)
+    config: Mapped[dict] = mapped_column(JSON)
+    generated: Mapped[int]
+    active: Mapped[bool]

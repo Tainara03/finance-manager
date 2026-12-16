@@ -4,7 +4,7 @@ from datetime import date
 from calendar import monthrange
 from uuid import uuid4
 from app.core.db import Session
-from app.models.transaction import Transaction, Parameter, BudgetPlan
+from app.models.transaction import Transaction, Parameter, BudgetPlan, Recurrence
 from app.schemas.transaction import Entry, EntryOut
 from pydantic import BaseModel, Field
 router=APIRouter(prefix='/api')
@@ -21,42 +21,110 @@ def out(r):
 def assign(r,e,d):
     for k in ['description','kind','person','category','necessity','subcategory','payment']: setattr(r,k,getattr(e,k))
     r.date=d.isoformat(); r.month=reference_month(d,e.reference_offset); r.planned=e.amount; r.actual=e.amount
+def occurrence(entry, i):
+    y,m=divmod(entry.date.year*12+entry.date.month-1+i*(12 if entry.repeat=='yearly' else 1),12)
+    return date(y,m+1,min(entry.date.day,monthrange(y,m+1)[1]))
+
+def validate_rule(entry):
+    if entry.repeat!='none' and entry.end_mode=='date' and (not entry.end_date or entry.end_date<entry.date):
+        raise HTTPException(422,'Data de término inválida')
+
+def extend(s, rule, horizon):
+    if not rule.active: return
+    e=Entry.model_validate(rule.config)
+    while rule.generated<120000:
+        if e.end_mode=='count' and rule.generated>=e.count: break
+        try: d=occurrence(e,rule.generated)
+        except ValueError: break
+        if e.end_mode=='date' and d>e.end_date: break
+        if d>horizon and rule.generated>0 and e.end_mode!='count': break
+        r=Transaction(series=rule.id); assign(r,e,d); s.add(r); rule.generated+=1
+
+def horizon_for(month=None):
+    today=date.today(); y=min(9999,today.year+2)
+    horizon=date(y,12,31)
+    if month:
+        try: horizon=max(horizon,date.fromisoformat(month+'-01').replace(day=monthrange(int(month[:4]),int(month[5:7]))[1]))
+        except ValueError: raise HTTPException(422,'Mês inválido')
+    return horizon
+
+def enriched(s,r):
+    result=out(r)
+    rule=s.get(Recurrence,r.series) if r.series else None
+    if rule and rule.active:
+        e=Entry.model_validate(rule.config)
+        result.update(repeat=e.repeat,count=max(1,e.count-sum(1 for i in range(min(rule.generated,e.count)) if occurrence(e,i).isoformat()<r.date)) if e.end_mode=='count' else e.count,end_mode=e.end_mode,end_date=e.end_date.isoformat() if e.end_date else None)
+    elif r.series and not rule:
+        rows=list(s.scalars(select(Transaction).where(Transaction.series==r.series,Transaction.date>=r.date).order_by(Transaction.date)))
+        result.update(repeat='yearly' if len(rows)>1 and int(rows[1].date[:4])-int(rows[0].date[:4])==1 and rows[1].date[5:7]==rows[0].date[5:7] else 'monthly',count=len(rows))
+    return result
+
 @router.get('/transactions',response_model=list[EntryOut])
-def listing(month:str|None=None, basis: str="reference"):
+def listing(month:str|None=None, basis:str='reference', through:str|None=None):
     with Session() as s:
+        for rule in s.scalars(select(Recurrence).where(Recurrence.active==True)):
+            extend(s,rule,horizon_for(through or month))
+        s.commit()
         q=select(Transaction).order_by(Transaction.date,Transaction.id)
-        if month: q=q.where(Transaction.date.startswith(month) if basis=="date" else Transaction.month==month)
-        return [out(r) for r in s.scalars(q)]
+        if month: q=q.where(Transaction.date.startswith(month) if basis=='date' else Transaction.month==month)
+        return [enriched(s,r) for r in s.scalars(q)]
+
+@router.get('/recurrences')
+def recurrences():
+    with Session() as s:
+        result=[]
+        for rule in s.scalars(select(Recurrence).where(Recurrence.active==True)):
+            e=Entry.model_validate(rule.config)
+            rows=list(s.scalars(select(Transaction).where(Transaction.series==rule.id,Transaction.date>=date.today().isoformat()).order_by(Transaction.date)))
+            if rows: result.append(enriched(s,rows[0]))
+        for series in s.scalars(select(Transaction.series).where(Transaction.series!=None).distinct()):
+            if s.get(Recurrence,series): continue
+            r=s.scalar(select(Transaction).where(Transaction.series==series,Transaction.date>=date.today().isoformat()).order_by(Transaction.date).limit(1))
+            if r: result.append(enriched(s,r))
+        return result
+
 @router.post('/transactions',response_model=EntryOut,status_code=201)
 def create(entry:Entry):
+    validate_rule(entry)
     with Session() as s:
-        n=1 if entry.repeat=='none' else entry.count
-        series=str(uuid4()) if n>1 else None
-        rows=[]
-        for i in range(n):
-            m=entry.date.year*12+entry.date.month-1+i*(12 if entry.repeat=='yearly' else 1)
-            y,m=divmod(m,12); m+=1
-            d=date(y,m,min(entry.date.day,monthrange(y,m)[1]))
-            r=Transaction(series=series); assign(r,entry,d); s.add(r); rows.append(r)
-        s.commit(); return out(rows[0])
+        if entry.repeat=='none':
+            r=Transaction(); assign(r,entry,entry.date); s.add(r)
+        else:
+            rule=Recurrence(id=str(uuid4()),config=entry.model_dump(mode='json'),generated=0,active=True); s.add(rule)
+            extend(s,rule,horizon_for()); s.flush()
+            r=s.scalar(select(Transaction).where(Transaction.series==rule.id).order_by(Transaction.date).limit(1))
+        s.commit(); return enriched(s,r)
+
 @router.put('/transactions/{id}',response_model=EntryOut)
 def update(id:int,entry:Entry,scope:str='one'):
+    validate_rule(entry)
     with Session() as s:
         r=s.get(Transaction,id)
         if not r: raise HTTPException(404)
-        if scope=='future' and r.series:
-            for other in s.scalars(select(Transaction).where(Transaction.series==r.series,Transaction.date>=r.date)):
-                if other.id!=id: assign(other,entry,date.fromisoformat(other.date))
-        assign(r,entry,entry.date); s.commit(); return out(r)
+        if scope=='future':
+            if r.series:
+                old=s.get(Recurrence,r.series)
+                if old: old.active=False
+                for other in s.scalars(select(Transaction).where(Transaction.series==r.series,Transaction.date>=r.date)):
+                    if other.id!=id: s.delete(other)
+            r.series=None
+            if entry.repeat!='none':
+                rule=Recurrence(id=str(uuid4()),config=entry.model_dump(mode='json'),generated=1,active=True); s.add(rule); r.series=rule.id
+                extend(s,rule,horizon_for())
+        assign(r,entry,entry.date); s.commit(); return enriched(s,r)
+
 @router.delete('/transactions/{id}',status_code=204)
 def delete(id:int,scope:str='one'):
     with Session() as s:
         r=s.get(Transaction,id)
         if not r: raise HTTPException(404)
         if scope=='future' and r.series:
+            rule=s.get(Recurrence,r.series)
+            if rule: rule.active=False
             for other in s.scalars(select(Transaction).where(Transaction.series==r.series,Transaction.date>=r.date)): s.delete(other)
         else: s.delete(r)
         s.commit()
+
 KINDS = ('receita', 'despesa', 'cofrinho', 'investimento')
 DEFAULTS = {
     'person': ['Tainara', 'Namorado'],

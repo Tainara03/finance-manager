@@ -14,6 +14,8 @@ class Entry(BaseModel):
     amount: int = Field(ge=0,le=100000000000)
     repeat: Literal['none','monthly','yearly']='none'
     count: int=Field(default=12,ge=1,le=120)
+    end_mode: Literal['count','date','never']='count'
+    end_date: date | None = None
 class EntryOut(BaseModel):
     id:int
     description:str
@@ -28,3 +30,7 @@ class EntryOut(BaseModel):
     reference_offset:int
     amount:int
     series:str|None=None
+    repeat:str='none'
+    count:int=12
+    end_mode:str='count'
+    end_date:str|None=None

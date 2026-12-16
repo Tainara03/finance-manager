@@ -1,3 +1,14 @@
+## [0.7.0]
+
+- Add open-ended, count-based and date-based recurrence rules.
+- Manage and end future recurring entries.
+- Add cancellation controls for editing.
+- Add migration 0005.
+
+## [0.6.1]
+
+- Improve currency formatting and form alignment.
+
 ## 0.6.0
 
 - Separate transaction date from budget reference month.

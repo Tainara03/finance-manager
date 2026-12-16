@@ -26,13 +26,15 @@ export class PlanningComponent implements OnInit {
  splitTotal(rule:Rule,kind:string){return Object.values(this.split(rule,kind)).reduce((a,b)=>a+(Number(b)||0),0)}
  get valid(){return Object.values(this.config.plans).every(rs=>rs.length>0&&rs.some(r=>r.minimum===0)&&new Set(rs.map(r=>r.minimum)).size===rs.length&&rs.every(r=>[r.minimum,r.savings,r.investments,...Object.values(r.savings_split),...Object.values(r.investments_split)].every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0)&&r.savings+r.investments<=100&&this.splitTotal(r,'cofrinho')<=100&&this.splitTotal(r,'investimento')<=100))}
  editing=false;
+ cancel(){if(this.dirty&&!confirm('Descartar alterações não salvas?'))return;this.editing=false;this.load()}
+
  get destinations(){this.config.destinations??={};return this.config.destinations[this.key]??=[]}
  addDestination(){this.destinations.push({name:'',kind:'despesa',category:'',method:'percent',value:0});this.dirty=true}
  get destinationValid(){const ds=this.destinations;return ds.every((d,i)=>d.name.trim()&&Number.isFinite(d.value)&&d.value>=0&&!ds.slice(0,i).some(o=>o.kind===d.kind&&(!o.category||!d.category||o.category===d.category)))&&ds.filter(d=>d.method==='percent').reduce((s,d)=>s+d.value,0)<=100&&ds.filter(d=>d.method==='remaining').length<=1}
  get availableIncome(){return this.income(this.config.mode==='individual'?this.person:undefined)+Math.round((Number(this.simulation)||0)*100)}
  allocation(d:Destination):number {if(d.method==='remaining')return Math.max(0,this.availableIncome-this.destinations.filter(x=>x.method!=='remaining').reduce((s,x)=>s+this.allocation(x),0));return Math.round(d.method==='fixed'?d.value*100:this.availableIncome*d.value/100)}
  get allocated(){return this.destinations.reduce((s,d)=>s+this.allocation(d),0)}
- save(){if(!this.valid||!this.destinationValid)return;this.http.put<Config>('/api/budgets/'+this.month,this.config).subscribe({next:()=>{this.message='Planejamento salvo.';this.dirty=false},error:()=>this.message='Não foi possível salvar. Verifique os percentuais.'})}
+ save(){if(!this.valid||!this.destinationValid)return;this.http.put<Config>('/api/budgets/'+this.month,this.config).subscribe({next:()=>{this.message='Planejamento salvo.';this.dirty=false;this.editing=false},error:()=>this.message='Não foi possível salvar. Verifique os percentuais.'})}
  income(person?:string){return this.rows.filter(r=>r.kind==='receita'&&(r.reference_month||r.date.slice(0,7))===this.month&&(!person||r.person===person)&&(this.base==='all'||(this.base==='actual'?r.date<=this.today:r.date>this.today))).reduce((s,r)=>s+r.amount,0)}
  result(person?:string){const income=this.income(person)+(this.config.mode==='joint'||person===this.person?Math.round((Number(this.simulation)||0)*100):0);const rules=this.config.plans[person?'person:'+person:'household']||[];const rule=[...rules].sort((a,b)=>b.minimum-a.minimum).find(r=>r.minimum*100<=income)||this.blank();return {income,rule,savings:Math.round(income*rule.savings/100),investments:Math.round(income*rule.investments/100)}}
  get results(){return this.config.mode==='joint'?[this.result()]:this.people.map(p=>this.result(p))}
