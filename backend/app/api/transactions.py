@@ -48,8 +48,7 @@ def invoice_date(card, purchase, month=None):
     return date(y,m,min(card.due_day,monthrange(y,m)[1]))
 
 def assign_invoice(row, entry, due):
-    adjusted = due - timedelta(days=max(0, due.weekday()-4))
-    assign(row, entry, adjusted)
+    assign(row, entry, due)
     row.month = due.strftime('%Y-%m')
 
 

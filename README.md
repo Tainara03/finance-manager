@@ -54,7 +54,7 @@ Desde a versão 0.12.1, novas ocorrências de receitas programadas para sábado 
 
 Os cartões são cadastrados em Configurações, com titular e dias de fechamento e vencimento. Não é necessário informar número do cartão ou dados de segurança.
 
-As compras no crédito integram os lançamentos e o orçamento pelo mês da primeira fatura e dos meses seguintes. O vencimento cadastrado no cartão é antecipado para sexta-feira quando cai no fim de semana, sem alterar o mês de referência. Feriados não são considerados. Parcelamentos também podem ser cadastrados em outras formas de pagamento, informando a quantidade total e, quando necessário, a parcela inicial de uma compra em andamento.
+As compras no crédito integram os lançamentos e o orçamento pelo mês da primeira fatura e dos meses seguintes. O dia de vencimento cadastrado no cartão é mantido, inclusive em fins de semana e feriados. Em meses mais curtos, utiliza-se o último dia do mês. Parcelamentos também podem ser cadastrados em outras formas de pagamento, informando a quantidade total e, quando necessário, a parcela inicial de uma compra em andamento.
 
 O pagamento da fatura não deve ser lançado novamente como despesa se suas compras já estiverem registradas.
 
