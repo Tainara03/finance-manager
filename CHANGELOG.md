@@ -1,3 +1,13 @@
+## [0.10.0] - 2026-12-16
+
+### Added
+- Unified financial overview with monthly, accumulated and projection tabs.
+- Budget targets, deterministic alerts, payment breakdown and future commitments.
+- Responsible-person filtering and monthly category/payment drill-down.
+
+### Fixed
+- Align accumulated and projection date filters with compact month navigation and responsive grid layout.
+
 ## [0.9.1] - 2026-12-15
 
 ### Fixed

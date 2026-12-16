@@ -43,3 +43,7 @@ Em informações adicionais, escolha o mês do orçamento. O deslocamento é man
 ## Version 0.8
 
 Back up `backend/data` before updating. Run `start.bat` after installing dependencies; it applies migrations and starts both services on localhost. Close both service windows to stop. Credit card purchases use the invoice due date for budgeting, retaining the original purchase date. For existing installment purchases, enter the original total and the first remaining installment number. The invoice month can be overridden.
+
+## Version 0.10
+
+The Visão geral screen combines monthly management indicators, accumulated reports and projections. No database migration or new dependencies are required. Actual status continues to be inferred from transaction dates.
