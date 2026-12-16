@@ -93,19 +93,59 @@ def listing(month:str|None=None, basis:str='reference', through:str|None=None):
         if month: q=q.where(Transaction.date.startswith(month) if basis=='date' else Transaction.month==month)
         return [enriched(s,r) for r in s.scalars(q)]
 
+def generation_finished(rule):
+    e = Entry.model_validate(rule.config)
+    return (e.end_mode == 'count' and rule.generated >= e.count) or (e.end_mode == 'date' and e.end_date is not None and occurrence(e, rule.generated) > e.end_date)
+
+
+def recurrence_status(rule, rows, today):
+    if not rule.active:
+        return 'encerrada'
+    e = Entry.model_validate(rule.config)
+    if e.end_mode == 'never':
+        return 'ativa'
+    end = occurrence(e, e.count - 1) if e.end_mode == 'count' else e.end_date
+    if end is not None and today >= end and generation_finished(rule) and not any(r.date > today.isoformat() for r in rows):
+        return 'concluida'
+    return 'ativa'
+
+
+def prune_orphans(s):
+    for rule in list(s.scalars(select(Recurrence))):
+        if rule.active and generation_finished(rule) and not s.scalar(select(Transaction.id).where(Transaction.series == rule.id).limit(1)):
+            s.delete(rule)
+    s.flush()
+
+
 @router.get('/recurrences')
 def recurrences():
     with Session() as s:
-        result=[]
-        for rule in s.scalars(select(Recurrence).where(Recurrence.active==True)):
-            e=Entry.model_validate(rule.config)
-            rows=list(s.scalars(select(Transaction).where(Transaction.series==rule.id,Transaction.date>=date.today().isoformat()).order_by(Transaction.date)))
-            if rows: result.append(enriched(s,rows[0]))
-        for series in s.scalars(select(Transaction.series).where(Transaction.series!=None).distinct()):
-            if s.get(Recurrence,series): continue
-            r=s.scalar(select(Transaction).where(Transaction.series==series,Transaction.date>=date.today().isoformat()).order_by(Transaction.date).limit(1))
-            if r: result.append(enriched(s,r))
+        prune_orphans(s)
+        result = []
+        for rule in s.scalars(select(Recurrence)):
+            rows = list(s.scalars(select(Transaction).where(Transaction.series == rule.id).order_by(Transaction.date)))
+            future = [r for r in rows if r.date > date.today().isoformat()]
+            status = recurrence_status(rule, rows, date.today())
+            result.append({**rule.config, 'rule_id': rule.id, 'status': status, 'generated': rule.generated, 'ended_on': rule.ended_on, 'next_id': future[0].id if future else None, 'next_date': future[0].date if future else None})
+        s.commit()
         return result
+
+
+@router.delete('/recurrences/{id}', status_code=204)
+def manage_recurrence(id: str, scope: str = 'end'):
+    with Session() as s:
+        rule = s.get(Recurrence, id)
+        if not rule: raise HTTPException(404, 'Recorrência não encontrada')
+        if scope not in ('end', 'all'): raise HTTPException(422, 'Escopo inválido')
+        rows = list(s.scalars(select(Transaction).where(Transaction.series == id)))
+        for row in rows:
+            if scope == 'all' or (scope == 'end' and row.date > date.today().isoformat()): s.delete(row)
+        if scope == 'end':
+            rule.active = False
+            rule.ended_on = rule.ended_on or date.today().isoformat()
+        else: s.delete(rule)
+        s.commit()
+
 
 @router.post('/transactions',response_model=EntryOut,status_code=201)
 def create(entry:Entry):
@@ -152,7 +192,9 @@ def update(id:int,entry:Entry,scope:str='one'):
         if scope=='future':
             if r.series:
                 old=s.get(Recurrence,r.series)
-                if old: old.active=False
+                if old:
+                    old.active=False
+                    old.ended_on=date.today().isoformat()
                 for other in s.scalars(select(Transaction).where(Transaction.series==r.series,Transaction.date>=r.date)):
                     if other.id!=id: s.delete(other)
             r.series=None
@@ -169,7 +211,11 @@ def delete(id:int,scope:str='one'):
         if scope not in ('one','future','all'): raise HTTPException(422,'Escopo inválido')
         if scope!='one' and r.series:
             rule=s.get(Recurrence,r.series)
-            if rule: rule.active=False
+            if rule:
+                if scope=='all': s.delete(rule)
+                else:
+                    rule.active=False
+                    rule.ended_on=date.today().isoformat()
             q=select(Transaction).where(Transaction.series==r.series)
             if scope=='future': q=q.where(Transaction.date>=r.date)
             for other in s.scalars(q): s.delete(other)
@@ -178,7 +224,7 @@ def delete(id:int,scope:str='one'):
             if scope=='future': q=q.where(Transaction.installment_number>=r.installment_number)
             for other in s.scalars(q): s.delete(other)
         else: s.delete(r)
-        s.commit()
+        s.flush(); prune_orphans(s); s.commit()
 
 KINDS = ('receita', 'despesa', 'cofrinho', 'investimento')
 DEFAULTS = {
@@ -302,9 +348,10 @@ def delete_parameter(id: int):
         p=s.get(Parameter,id)
         if not p or p.group=='system': raise HTTPException(404)
         if p.name=='Outros' and p.group!='person': raise HTTPException(400,'Parâmetro protegido')
+        prune_orphans(s)
         if p.group == 'person':
             owners = list(s.scalars(select(Card).where(Card.owner == p.name)))
-            rules = [r for r in s.scalars(select(Recurrence).where(Recurrence.active == True)) if r.config.get('person') == p.name]
+            rules = [r for r in s.scalars(select(Recurrence)) if r.config.get('person') == p.name]
             references = [f'Cartão: {c.name}' for c in owners] + [f'Recorrência: {r.config.get("description", r.id)}' for r in rules]
             if references: raise HTTPException(409, 'Responsável em uso: ' + '; '.join(references))
         if portfolio_reference(s,p): raise HTTPException(409,'Parâmetro usado no patrimônio.')
@@ -355,6 +402,6 @@ def delete_card(id: int):
         if not card: raise HTTPException(404, 'Cartão não encontrado')
         if s.scalar(select(Transaction.id).where(Transaction.card_id == id).limit(1)) is not None:
             raise HTTPException(409, 'Cartão em uso em lançamentos. Desative-o para preservar o histórico.')
-        if any(r.config.get('card_id') == id for r in s.scalars(select(Recurrence).where(Recurrence.active == True))):
+        if any(r.config.get('card_id') == id for r in s.scalars(select(Recurrence))):
             raise HTTPException(409, 'Cartão em uso em recorrências ativas. Desative-o para preservar o histórico.')
         s.delete(card); s.commit()

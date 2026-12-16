@@ -34,6 +34,7 @@ export class PortfolioComponent implements OnInit {
  reset(){this.form=this.blank();this.value=0;this.showForm=false}
  save(){if(this.saving)return;this.saving=true;const body={...this.form,amount:Math.round(this.value*100)};const req=body.id?this.http.put('/api/portfolio/events/'+body.id,body):this.http.post('/api/portfolio/events',body);req.subscribe({next:()=>{this.saving=false;this.reset();this.load()},error:e=>{this.saving=false;this.error=typeof e.error?.detail==='string'?e.error.detail:'Verifique os campos.'}})}
  saveGoal(){if(this.saving)return;this.saving=true;this.http.post('/api/portfolio/goals',{...this.goal,amount:Math.round(this.goalValue*100)}).subscribe({next:()=>{this.saving=false;this.showGoal=false;this.load()},error:()=>{this.saving=false;this.error='Não foi possível salvar a meta.'}})}
+ duplicateGoal(g:Goal){this.goal={kind:g.kind,category:'',amount:g.amount};this.goalValue=g.amount/100;this.showGoal=true}
  editGoal(g:Goal){this.goal={...g};this.goalValue=g.amount/100;this.showGoal=true}
  remove(type:string,id?:number){if(!id||!confirm('Excluir este registro?'))return;this.http.delete('/api/portfolio/'+type+'/'+id).subscribe({next:()=>this.load(),error:()=>this.error='Não foi possível excluir.'})}
 }

@@ -30,6 +30,7 @@ export class PlanningComponent implements OnInit {
  cancel(){if(this.dirty&&!confirm('Descartar alterações não salvas?'))return;this.editing=false;this.load()}
 
  get destinations(){this.config.destinations??={};return this.config.destinations[this.key]??=[]}
+ duplicateDestination(d:Destination){this.destinations.push({...d,name:d.name+' (cópia)',category:''});this.dirty=true}
  addDestination(){this.destinations.push({name:'',kind:'despesa',category:'',method:'percent',value:0});this.dirty=true}
  get destinationValid(){const ds=this.destinations;return ds.every((d,i)=>d.name.trim()&&Number.isFinite(d.value)&&d.value>=0&&!ds.slice(0,i).some(o=>o.kind===d.kind&&(!o.category||!d.category||o.category===d.category)))&&ds.filter(d=>d.method==='percent').reduce((s,d)=>s+d.value,0)<=100&&ds.filter(d=>d.method==='remaining').length<=1}
  get availableIncome(){return this.income(this.config.mode==='individual'?this.person:undefined)+Math.round((Number(this.simulation)||0)*100)}

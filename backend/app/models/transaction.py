@@ -48,3 +48,4 @@ class Recurrence(Base):
     config: Mapped[dict] = mapped_column(JSON)
     generated: Mapped[int]
     active: Mapped[bool]
+    ended_on: Mapped[str | None] = mapped_column(default=None)

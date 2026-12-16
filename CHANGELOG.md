@@ -1,3 +1,14 @@
+## v0.12.0
+
+- Align transaction and recurrence amounts and actions in responsive rows.
+- Use explicit End and Delete recurrence actions with a confirmation modal.
+
+- List recurrence rules independently of generated transactions and filter by lifecycle status.
+- End future commitments or delete entire series through a two-option modal.
+- Remove completed active orphan rules when listing recurrences or deleting parameters.
+- Duplicate transactions, recurrence configurations, remaining installment groups, planning destinations and goals.
+- Track manual recurrence end dates (migration 0009); classify completion using the scheduled end and remaining commitments. Preserve historical transactions and legacy rules.
+
 ## v0.11.3
 
 - Allow deletion of unused cards and report blocking references.
