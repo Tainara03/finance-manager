@@ -15,7 +15,7 @@ export class AppComponent {
  cards:Card[]=[]; cardForm:Card=this.blankCard(); cardFilter=0; paymentFilter=''; categoryFilter=''; entryBasis='date'; entryPerson=''; budget:any=null; budgetError=false; budgetRequest=0;
  overviewPerson='';
 
- blankCard():Card{return {name:'',owner:'Outros',closing_day:23,due_day:30,active:true}}
+ blankCard():Card{return {name:'',owner:'',closing_day:23,due_day:30,active:true}}
  loadCards(){this.http.get<Card[]>('/api/cards').subscribe({next:c=>this.cards=c,error:()=>this.error='Falha ao consultar cartões.'})}
  cardName(id?:number|null){return this.cards.find(c=>c.id===id)?.name||''}
  editCard(c:Card){this.cardForm={...c}}
@@ -23,10 +23,10 @@ export class AppComponent {
  suggestInvoice(){const c=this.cards.find(c=>c.id===this.form.card_id);if(!c||!this.form.date)return '';const [y,m,d]=this.form.date.split('-').map(Number);const offset=Number(d>=Math.min(c.closing_day,new Date(y,m,0).getDate()))+Number(c.due_day<=c.closing_day);const n=y*12+m-1+offset;return `${Math.floor(n/12)}-${String(n%12+1).padStart(2,'0')}`}
  constructor(){this.load();this.loadParams();this.loadCards()}
  localDate(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
- blank():Entry{return {description:'',kind:'despesa',person:'Outros',category:'Outros',necessity:'Outros',subcategory:'',payment:'Outros',card_id:null,installments:1,first_installment:1,first_invoice:null,date:this.localDate(),reference_offset:0,amount:0,repeat:'none',count:12,end_mode:'never',end_date:null}}
+ blank():Entry{return {description:'',kind:'despesa',person:'',category:'Outros',necessity:'Outros',subcategory:'',payment:'Outros',card_id:null,installments:1,first_installment:1,first_invoice:null,date:this.localDate(),reference_offset:0,amount:0,repeat:'none',count:12,end_mode:'never',end_date:null}}
  load(){this.today=this.localDate();if(this.tab==='Visão geral'&&this.report==='Mensal')this.loadBudget();this.http.get<Entry[]>('/api/transactions',{params:{through:[this.month,this.end].filter(x=>x<'9999-01').sort().pop()||this.month}}).subscribe({next:r=>{this.rows=r;this.error=''},error:()=>this.error='Falha ao consultar lançamentos.'})}
- loadParams(){this.http.get<Param[]>('/api/parameters').subscribe({next:p=>this.params=p,error:()=>this.error='Falha ao consultar parâmetros.'})}
- options(g:string,current:string){return [...new Set([...this.params.filter(p=>p.group===g&&p.active&&p.name!=='Outros').map(p=>p.name),...(current&&this.form.id&&current!=='Outros'?[current]:[]),'Outros'])]}
+ loadParams(){this.http.get<Param[]>('/api/parameters').subscribe({next:p=>{this.params=p;if(!this.form.id&&!p.some(x=>x.group==='person'&&x.active&&x.name===this.form.person))this.form.person='';if(!this.cardForm.id&&!p.some(x=>x.group==='person'&&x.active&&x.name===this.cardForm.owner))this.cardForm.owner=''},error:()=>this.error='Falha ao consultar parâmetros.'})}
+ options(g:string,current:string){if(g==='person')return [...new Set([...this.params.filter(p=>p.group===g&&p.active).map(p=>p.name),...(current?[current]:[])])].sort((a,b)=>a.localeCompare(b,'pt-BR'));return [...new Set([...this.params.filter(p=>p.group===g&&p.active&&p.name!=='Outros').map(p=>p.name),...(current&&this.form.id&&current!=='Outros'?[current]:[]),'Outros'])]}
  referenceMonth(r:Entry){return r.reference_month || r.date.slice(0,7)}
  monthFor(r:Entry){return (this.tab==='Lançamentos'&&this.entryBasis==='date')||(this.tab==='Visão geral'&&this.report!=='Mensal'&&this.basis==='date')?r.date.slice(0,7):this.referenceMonth(r)}
  get selected(){return this.rows.filter(r=>(this.tab==='Lançamentos'||this.report==='Mensal')?this.monthFor(r)===this.month:this.monthFor(r)>=this.start&&this.monthFor(r)<=this.end&&(this.report!=='Projeções'||this.monthFor(r)>=this.today.slice(0,7)))}

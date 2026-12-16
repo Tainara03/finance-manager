@@ -181,7 +181,7 @@ def delete(id:int,scope:str='one'):
 
 KINDS = ('receita', 'despesa', 'cofrinho', 'investimento')
 DEFAULTS = {
-    'person': ['Tainara', 'Namorado'],
+    'person': [],
     'receita': ['Salário', '13º', 'PLR', 'Férias', 'Bônus', 'Renda extra', 'Restituição'],
     'despesa': ['Moradia', 'Alimentação', 'Transporte', 'Saúde', 'Educação', 'Lazer', 'Compras', 'Pets', 'Assinaturas', 'Impostos'],
     'cofrinho': ['Reserva', 'Carro', 'Viagem', 'Casa'],
@@ -202,7 +202,7 @@ def seed(s):
             p = Parameter(group=group, name=name, active=True)
             s.add(p)
             existing[group, name] = p
-        elif name == 'Outros':
+        elif name == 'Outros' and group != 'person':
             existing[group, name].active = True
     # A persistent marker prevents deleted defaults from being recreated.
     if ('system', 'defaults_v3') not in existing:
@@ -215,7 +215,8 @@ def seed(s):
         for category, names in SUBCATEGORIES.items():
             for name in names: ensure(sub_group('despesa', category), name)
         ensure('system', 'defaults_v3')
-    for group in DEFAULTS: ensure(group, 'Outros')
+    for group in DEFAULTS:
+        if group != 'person': ensure(group, 'Outros')
     for group, name in list(existing):
         if group in KINDS: ensure(sub_group(group, name), 'Outros')
     s.commit()
@@ -275,8 +276,12 @@ def change_parameter(id: int, p: Param):
     with Session() as s:
         r = s.get(Parameter, id)
         if not r or r.group=='system': raise HTTPException(404)
-        if r.name=='Outros': raise HTTPException(400, 'Parâmetro protegido')
+        if r.name=='Outros' and r.group!='person': raise HTTPException(400, 'Parâmetro protegido')
         if p.group!=r.group: raise HTTPException(400)
+        if p.name!=r.name and r.group=='person':
+            for card in s.scalars(select(Card).where(Card.owner==r.name)): card.owner=p.name
+            for rule in s.scalars(select(Recurrence)):
+                if rule.config.get('person')==r.name: rule.config={**rule.config, 'person':p.name}
         if p.name!=r.name and portfolio_reference(s,r): raise HTTPException(409,'Parâmetro usado no patrimônio.')
         if p.name!=r.name and budget_reference(s,r): raise HTTPException(409,'Parâmetro usado em planejamento. Desative-o ou ajuste o planejamento.')
         if s.scalar(select(Parameter.id).where(Parameter.group==p.group, Parameter.name==p.name, Parameter.id!=id)): raise HTTPException(409)
@@ -291,7 +296,8 @@ def delete_parameter(id: int):
     with Session() as s:
         p=s.get(Parameter,id)
         if not p or p.group=='system': raise HTTPException(404)
-        if p.name=='Outros': raise HTTPException(400,'Parâmetro protegido')
+        if p.name=='Outros' and p.group!='person': raise HTTPException(400,'Parâmetro protegido')
+        if p.group == 'person' and (s.scalar(select(Card.id).where(Card.owner == p.name).limit(1)) is not None or any(r.config.get('person') == p.name for r in s.scalars(select(Recurrence).where(Recurrence.active == True)))): raise HTTPException(409, 'Responsável em uso. Desative-o para preservar o histórico.')
         if portfolio_reference(s,p): raise HTTPException(409,'Parâmetro usado no patrimônio.')
         if budget_reference(s,p): raise HTTPException(409,'Parâmetro usado em planejamento.')
         q,_=linked(p)

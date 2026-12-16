@@ -4,7 +4,8 @@ from app.main import app
 def test_portfolio_events():
     client = TestClient(app)
     client.get('/api/parameters')
-    body = dict(kind='cofrinho', category='Outros', person='Outros', date='2020-01-01', operation='opening', amount=10000)
+    client.post('/api/parameters', json=dict(group='person', name='Pessoa teste patrimônio'))
+    body = dict(kind='cofrinho', category='Outros', person='Pessoa teste patrimônio', date='2020-01-01', operation='opening', amount=10000)
     response = client.post('/api/portfolio/events', json=body)
     assert response.status_code == 200
     event_id = response.json()['id']

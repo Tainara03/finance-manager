@@ -1,3 +1,10 @@
+## [0.11.1] - 2026-12-16
+
+### Fixed
+- Make responsible-person parameters optional and editable, including Outros.
+- Remove personal default names and preserve existing records.
+- Populate responsible-person selectors without synthetic defaults.
+
 ## [0.11.0] - 2026-12-16
 
 ### Added
