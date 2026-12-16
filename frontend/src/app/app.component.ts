@@ -2,17 +2,17 @@ import {Component,inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {HttpClient} from '@angular/common/http';
-type Entry={id?:number;description:string;kind:string;person:string;category:string;necessity:string;date:string;amount:number;series?:string;repeat:string;count:number};
+type Entry={id?:number;description:string;kind:string;person:string;category:string;necessity:string;subcategory:string;payment:string;date:string;amount:number;series?:string;repeat:string;count:number};
 type Param={id?:number;group:string;name:string;active:boolean};
 @Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./app.component.html'})
 export class AppComponent {
- http=inject(HttpClient); today=this.localDate(); month=this.today.slice(0,7); start=this.today.slice(0,4)+'-01'; end=this.today.slice(0,4)+'-12'; rows:Entry[]=[]; params:Param[]=[]; tab='Mensal'; mode='all'; error=''; kinds=['receita','despesa','cofrinho','investimento']; form=this.blank(); value=0; scope='one'; pg='despesa'; pn=''; groupsList=['person','receita','despesa','cofrinho','investimento','necessity'];
+ http=inject(HttpClient); today=this.localDate(); month=this.today.slice(0,7); start=this.today.slice(0,4)+'-01'; end=this.today.slice(0,4)+'-12'; rows:Entry[]=[]; params:Param[]=[]; tab='Mensal'; mode='all'; error=''; kinds=['receita','despesa','cofrinho','investimento']; form=this.blank(); value=0; scope='one'; pg='despesa'; pn=''; paramGroup='all'; search=''; sortKey:'group'|'name'|'active'='group'; ascending=true; editing:Param|null=null; groupsList=['person','receita','despesa','cofrinho','investimento','necessity','payment']; subKind='despesa'; subCategory='';
  constructor(){this.load();this.loadParams()}
  localDate(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
- blank():Entry{return {description:'',kind:'despesa',person:'',category:'',necessity:'Essencial',date:this.month===this.today.slice(0,7)?this.today:this.month+'-01',amount:0,repeat:'none',count:12}}
+ blank():Entry{return {description:'',kind:'despesa',person:'Outros',category:'Outros',necessity:'Outros',subcategory:'',payment:'Outros',date:this.month===this.today.slice(0,7)?this.today:this.month+'-01',amount:0,repeat:'none',count:12}}
  load(){this.today=this.localDate();this.http.get<Entry[]>('/api/transactions').subscribe({next:r=>{this.rows=r;this.error=''},error:()=>this.error='Falha ao consultar lançamentos.'})}
  loadParams(){this.http.get<Param[]>('/api/parameters').subscribe({next:p=>this.params=p,error:()=>this.error='Falha ao consultar parâmetros.'})}
- options(g:string,current:string){return [...new Set([...this.params.filter(p=>p.group===g&&p.active).map(p=>p.name),...(current?[current]:[])])]}
+ options(g:string,current:string){return [...new Set([...this.params.filter(p=>p.group===g&&p.active&&p.name!=='Outros').map(p=>p.name),...(current&&this.form.id&&current!=='Outros'?[current]:[]),'Outros'])]}
  get selected(){return this.rows.filter(r=>this.tab==='Mensal'?r.date.slice(0,7)===this.month:this.tab==='Projeções'?r.date>this.today:r.date.slice(0,7)>=this.start&&r.date.slice(0,7)<=this.end)}
  actualFilter=(r:Entry)=>r.date<=this.today;
  get filtered(){return this.selected.filter(r=>this.mode==='all'||(this.mode==='actual'?r.date<=this.today:r.date>this.today))}
@@ -26,6 +26,11 @@ export class AppComponent {
  reset(){this.form=this.blank();this.value=0;this.scope='one'}
  save(){const body={...this.form,amount:Math.round(this.value*100),necessity:this.form.kind==='despesa'?this.form.necessity:'Não se aplica'};const req=this.form.id?this.http.put('/api/transactions/'+this.form.id,body,{params:{scope:this.scope}}):this.http.post('/api/transactions',body);req.subscribe({next:()=>{this.month=body.date.slice(0,7);this.reset();this.load()},error:()=>this.error='Não foi possível salvar. Verifique os campos.'})}
  remove(r:Entry){if(confirm('Excluir este lançamento?'))this.http.delete('/api/transactions/'+r.id).subscribe({next:()=>this.load(),error:()=>this.error='Falha ao excluir.'})}
- addParam(){this.http.post('/api/parameters',{group:this.pg,name:this.pn.trim(),active:true}).subscribe({next:()=>{this.pn='';this.loadParams()},error:()=>this.error='Parâmetro inválido ou duplicado.'})}
- updateParam(p:Param,rename:boolean){const name=rename?prompt('Novo nome',p.name):p.name;if(!name?.trim())return;this.http.put('/api/parameters/'+p.id,{...p,name:name.trim(),active:rename?p.active:!p.active}).subscribe({next:()=>{this.loadParams();this.load()},error:()=>this.error='Falha ao alterar parâmetro.'})}
+ get allGroups(){return [...this.groupsList,...new Set(this.params.filter(p=>p.group.startsWith('sub:')).map(p=>p.group))]}
+ groupLabel(g:string){if(g.startsWith('sub:'))return 'Subcategoria · '+g.split(':').slice(1).join(' / ');if(g==='payment')return 'Forma de pagamento';return g==='person'?'Responsável':g==='necessity'?'Necessidade':'Categoria · '+g.charAt(0).toUpperCase()+g.slice(1)}
+ get visibleParams(){return this.params.filter(p=>(this.paramGroup==='all'||p.group===this.paramGroup)&&(`${p.name} ${this.groupLabel(p.group)}`).toLocaleLowerCase().includes(this.search.toLocaleLowerCase())).sort((a,b)=>{const x=this.sortKey==='group'?this.groupLabel(a.group):String(a[this.sortKey]);const y=this.sortKey==='group'?this.groupLabel(b.group):String(b[this.sortKey]);return (this.ascending?1:-1)*x.localeCompare(y,'pt-BR')})}
+ sortBy(k:'group'|'name'|'active'){this.ascending=this.sortKey===k?!this.ascending:true;this.sortKey=k}
+ removeParam(p:Param){if(!confirm('Excluir '+p.name+'?'))return;this.http.delete('/api/parameters/'+p.id).subscribe({next:()=>{this.error='';this.loadParams()},error:e=>this.error=e.error?.detail||'Falha ao excluir.'})}
+ addParam(){this.http.post('/api/parameters',{group:this.pg==='subcategory'?'sub:'+this.subKind+':'+this.subCategory:this.pg,name:this.pn.trim(),active:true}).subscribe({next:()=>{this.pn='';this.loadParams()},error:()=>this.error='Parâmetro inválido ou duplicado.'})}
+ updateParam(p:Param,rename:boolean){const name=rename?this.editing?.name:p.name;if(!name?.trim())return;this.http.put('/api/parameters/'+p.id,{...p,name:name.trim(),active:rename?p.active:!p.active}).subscribe({next:()=>{this.editing=null;this.loadParams();this.load()},error:()=>this.error='Falha ao alterar parâmetro.'})}
 }

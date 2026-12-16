@@ -1,3 +1,10 @@
+## [0.3.0]
+
+- Parameter table with search, group filters and sorting.
+- Inline editing, activation and deletion of unused parameters.
+- Explicit category groups and fixed transaction types.
+- Expanded local database exclusions.
+
 # Changelog — Finance Manager
 
 Histórico de alterações do projeto. As versões 0.1.0 e 0.2.0 correspondem aos pacotes originalmente distribuídos como 0.1 e 0.2. O projeto está em desenvolvimento.
@@ -74,3 +81,8 @@ Histórico de alterações do projeto. As versões 0.1.0 e 0.2.0 correspondem ao
 
 ### Segurança
 Até a implementação de autenticação e autorização, manter a aplicação restrita ao computador local, utilizando dados de teste. Não expor portas à rede ou à internet nem habilitar acesso remoto.
+
+### Complemento 0.3.0
+- Categorias por tipo, subcategorias opcionais e formas de pagamento.
+- Preenchimento inicial idempotente e opção Outros protegida.
+- Migração 0003 preserva lançamentos existentes.

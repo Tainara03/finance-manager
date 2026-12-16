@@ -6,6 +6,8 @@ class Entry(BaseModel):
     kind: Literal['receita','despesa','cofrinho','investimento']
     person: str = Field(min_length=1,max_length=100)
     category: str = Field(max_length=100)
+    subcategory: str = ""
+    payment: str = "Outros"
     necessity: str = 'Não se aplica'
     date: date
     amount: int = Field(ge=0,le=100000000000)
@@ -17,6 +19,8 @@ class EntryOut(BaseModel):
     kind:str
     person:str
     category:str
+    subcategory: str = ""
+    payment: str = "Outros"
     necessity:str
     date:str
     amount:int

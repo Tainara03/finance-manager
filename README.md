@@ -1,4 +1,4 @@
-# Finance Manager
+# Finance Manager — versão 0.1
 
 Base local de orçamento familiar. **Sem autenticação nesta versão: não exponha à rede, nem ao Tailscale, nem use dados reais antes de implementar segurança.** A porta Docker está limitada ao loopback.
 
@@ -31,3 +31,5 @@ Autenticação individual e autorização, cartões/faturas/parcelas, recorrênc
 
 ## Git
 `git init` na raiz, `git add .`, `git commit -m "Initial finance manager"`. Não publique bancos de dados nem segredos.
+
+Para atualizar um banco existente, execute `python -m alembic upgrade head` antes de iniciar a API.

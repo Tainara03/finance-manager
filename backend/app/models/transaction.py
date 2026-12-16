@@ -12,6 +12,8 @@ class Transaction(Base):
     planned: Mapped[int]
     actual: Mapped[int]
     date: Mapped[str | None]
+    subcategory: Mapped[str] = mapped_column(default="")
+    payment: Mapped[str] = mapped_column(default="Outros")
     series: Mapped[str | None]
 class Parameter(Base):
     __tablename__='parameters'
