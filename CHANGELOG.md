@@ -1,3 +1,8 @@
+## [0.10.1] - 2026-12-16
+
+### Fixed
+- Populate responsible-person filters from active parameters while preserving historical transaction owners.
+
 ## [0.10.0] - 2026-12-16
 
 ### Added

@@ -43,7 +43,7 @@ export class AppComponent {
  shiftMonth(m:string,n:number){const [y,mo]=m.split('-').map(Number);const x=y*12+mo-1+n;return `${Math.floor(x/12).toString().padStart(4,'0')}-${String(x%12+1).padStart(2,'0')}`}
  changeReport(r:string){this.report=r;this.mode='all';this.basis='reference';if(r==='Projeções'){this.start=this.today.slice(0,7);this.end=this.shiftMonth(this.start,11)}else if(r==='Acumulado'){this.start=this.today.slice(0,4)+'-01';this.end=this.today.slice(0,7)}this.load()}
  percent(v:number,base:number){return base>0?v/base*100:0}
- get people(){return [...new Set(this.rows.map(r=>r.person))].sort()}
+ get people(){return [...new Set([...this.params.filter(p=>p.group==='person'&&p.active).map(p=>p.name),...this.rows.map(r=>r.person)])].sort((a,b)=>a==='Outros'?(b==='Outros'?0:1):b==='Outros'?-1:a.localeCompare(b,'pt-BR'))}
  get previousExpenses(){return this.total('despesa',this.rows.filter(r=>this.referenceMonth(r)===this.shiftMonth(this.month,-1)&&(!this.overviewPerson||r.person===this.overviewPerson)))}
  get commitments(){return this.overviewRows.filter(r=>r.date>this.today&&r.kind==='despesa').sort((a,b)=>a.date.localeCompare(b.date))}
  get endingInstallments(){return this.overviewRows.filter(r=>r.kind==='despesa'&&r.installment_number&&r.installment_number===r.installment_count)}
