@@ -1,3 +1,10 @@
+## [0.8.0] - 2026-12-15
+
+### Added
+- Credit card settings and installment transactions with invoice month selection.
+- Consolidated payment filters and dashboard breakdown.
+- Local Windows startup script.
+
 ## [0.7.2]
 
 - Compact transaction date navigation and remove redundant current-day shortcuts from the form.

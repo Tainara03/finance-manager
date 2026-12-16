@@ -12,6 +12,10 @@ class Entry(BaseModel):
     date: date
     reference_offset: int = Field(default=0, ge=-120, le=120)
     amount: int = Field(ge=0,le=100000000000)
+    card_id: int | None = None
+    installments: int = Field(default=1, ge=1, le=120)
+    first_installment: int = Field(default=1, ge=1, le=120)
+    first_invoice: str | None = Field(default=None, pattern=r'^\d{4}-(0[1-9]|1[0-2])$')
     repeat: Literal['none','monthly','yearly']='none'
     count: int=Field(default=12,ge=1,le=120)
     end_mode: Literal['count','date','never']='count'
@@ -29,6 +33,11 @@ class EntryOut(BaseModel):
     reference_month:str
     reference_offset:int
     amount:int
+    card_id:int|None=None
+    installment_group:str|None=None
+    installment_number:int|None=None
+    installment_count:int|None=None
+    purchase_date:str|None=None
     series:str|None=None
     repeat:str='none'
     count:int=12

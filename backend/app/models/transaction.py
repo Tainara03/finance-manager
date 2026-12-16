@@ -15,6 +15,19 @@ class Transaction(Base):
     subcategory: Mapped[str] = mapped_column(default="")
     payment: Mapped[str] = mapped_column(default="Outros")
     series: Mapped[str | None]
+    card_id: Mapped[int | None]
+    installment_group: Mapped[str | None]
+    installment_number: Mapped[int | None]
+    installment_count: Mapped[int | None]
+    purchase_date: Mapped[str | None]
+class Card(Base):
+    __tablename__ = 'cards'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    owner: Mapped[str]
+    closing_day: Mapped[int]
+    due_day: Mapped[int]
+    active: Mapped[bool] = mapped_column(default=True)
 class Parameter(Base):
     __tablename__='parameters'
     id: Mapped[int]=mapped_column(primary_key=True)
