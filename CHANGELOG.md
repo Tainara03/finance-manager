@@ -1,3 +1,9 @@
+## [0.9.1] - 2026-12-15
+
+### Fixed
+- Center transaction and series deletion in a reusable native modal dialog.
+- Prevent background scrolling and duplicate deletion requests.
+
 ## [0.9.0] - 2026-12-15
 
 ### Added
