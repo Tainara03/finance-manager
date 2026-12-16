@@ -1,3 +1,9 @@
+## [0.9.0] - 2026-12-15
+
+### Added
+- Installments for any expense payment method.
+- Individual, future and full-series deletion.
+
 ## [0.8.0] - 2026-12-15
 
 ### Added

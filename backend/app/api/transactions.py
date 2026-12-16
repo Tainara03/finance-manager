@@ -40,7 +40,7 @@ def validate_card(s,e,existing=None):
         if not card or (not card.active and e.card_id!=existing): raise HTTPException(422,'Cartão inválido ou inativo')
         if e.kind!='despesa' or e.payment!='Crédito': raise HTTPException(422,'Cartão exige despesa no crédito')
         return card
-    if e.installments>1: raise HTTPException(422,'Selecione um cartão')
+    if e.kind=='despesa' and e.payment=='Crédito' and e.installments>1: raise HTTPException(422,'Selecione um cartão')
 
 def validate_rule(entry):
     if entry.repeat!='none' and entry.end_mode=='date' and (not entry.end_date or entry.end_date<entry.date):
@@ -112,13 +112,13 @@ def create(entry:Entry):
         card=validate_card(s,entry)
         if entry.first_installment>entry.installments: raise HTTPException(422,'Parcela inicial inválida')
         if entry.installments>1 and entry.repeat!='none': raise HTTPException(422,'Parcelamento e recorrência são alternativas')
-        if card and entry.repeat=='none':
-            first=invoice_date(card,entry.date,entry.first_invoice)
+        if (card or entry.installments>1) and entry.repeat=='none':
+            first=invoice_date(card,entry.date,entry.first_invoice) if card else entry.date
             if first<entry.date: raise HTTPException(422,'Fatura anterior à compra')
             group=str(uuid4()) if entry.installments>1 else None
             for i in range(entry.first_installment-1,entry.installments):
                 y,m=divmod(first.year*12+first.month-1+i-entry.first_installment+1,12)
-                due=date(y,m+1,min(card.due_day,monthrange(y,m+1)[1]))
+                due=date(y,m+1,min(card.due_day if card else first.day,monthrange(y,m+1)[1]))
                 row=Transaction(); assign(row,entry,due); row.purchase_date=entry.date.isoformat(); row.installment_group=group
                 row.installment_number=i+1 if group else None; row.installment_count=entry.installments if group else None
                 row.planned=row.actual=entry.amount//entry.installments+int(i<entry.amount%entry.installments)
@@ -163,10 +163,17 @@ def delete(id:int,scope:str='one'):
     with Session() as s:
         r=s.get(Transaction,id)
         if not r: raise HTTPException(404)
-        if scope=='future' and r.series:
+        if scope not in ('one','future','all'): raise HTTPException(422,'Escopo inválido')
+        if scope!='one' and r.series:
             rule=s.get(Recurrence,r.series)
             if rule: rule.active=False
-            for other in s.scalars(select(Transaction).where(Transaction.series==r.series,Transaction.date>=r.date)): s.delete(other)
+            q=select(Transaction).where(Transaction.series==r.series)
+            if scope=='future': q=q.where(Transaction.date>=r.date)
+            for other in s.scalars(q): s.delete(other)
+        elif scope!='one' and r.installment_group:
+            q=select(Transaction).where(Transaction.installment_group==r.installment_group)
+            if scope=='future': q=q.where(Transaction.installment_number>=r.installment_number)
+            for other in s.scalars(q): s.delete(other)
         else: s.delete(r)
         s.commit()
 
