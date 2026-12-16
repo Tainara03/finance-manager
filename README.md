@@ -183,3 +183,8 @@ O histórico de alterações está em [CHANGELOG.md](CHANGELOG.md).
 - Confirmação explícita de pagamentos e recebimentos.
 - Importação de movimentações e gerenciamento de backups pela interface.
 - Tratamento de feriados nas recorrências, caso necessário.
+
+
+### Visualização e aparência
+
+A lista de movimentações apresenta totais dos registros filtrados e paginação local. O tema claro, escuro ou do sistema é salvo no navegador. Os demonstrativos permitem consultar despesas por categoria, necessidade e pagamento, preservando o período e o status selecionados.

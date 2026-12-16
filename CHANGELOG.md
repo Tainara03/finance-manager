@@ -1,3 +1,9 @@
+## v0.13.0
+
+- Add browser theme preference, filtered movement totals, client-side pagination and necessity drill-down.
+- Keep installment selection independent of quantity input and show estimated installment amount.
+- Refine dashboard colors, selected-mode planning totals and move upcoming commitments to the end.
+
 ## v0.12.2
 
 - Use reference months exclusively in budget views and transaction filters. Sort transactions by descending date and ID, and keep the reference month selected after editing or saving.
