@@ -1,3 +1,8 @@
+## [0.14.2] - 2026-12-16
+
+- Fix installment checkbox and label alignment in the transaction form.
+- Group installment fields in a dedicated responsive row and keep form actions together.
+
 ## [0.14.1] - 2026-12-16
 
 - Standardize movement type labels across the interface without changing stored values.

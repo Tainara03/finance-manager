@@ -28,3 +28,13 @@ body{background:var(--bg);color:var(--ink)}main{max-width:1280px}article,.app-mo
 @media(max-width:600px){.planning-goal{grid-template-columns:1fr}}
 
 .money-estorno { color: var(--income, #0d9488); }
+
+#entry-form .installment-toggle{flex-direction:row;align-items:center;align-self:end;gap:8px;min-height:40px;cursor:pointer}
+#entry-form .installment-toggle input[type="checkbox"]{width:16px;height:16px;flex:0 0 16px;margin:0;padding:0;cursor:pointer}
+
+#entry-form .installment-row{flex:1 0 100%;display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;min-width:0}
+#entry-form .installment-row .installment-toggle{flex:0 0 auto;white-space:nowrap;min-height:42px}
+#entry-form .installment-row>label:not(.installment-toggle){flex:0 1 220px;min-width:min(100%,180px)}
+#entry-form .entry-form-actions{flex:1 0 100%;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+#entry-form .entry-form-actions small{margin-right:auto;min-width:0}
+@media(max-width:600px){#entry-form .installment-row .installment-toggle{flex-basis:100%}#entry-form .installment-row>label:not(.installment-toggle){flex:1 1 180px}}
