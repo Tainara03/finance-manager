@@ -10,6 +10,7 @@ O sistema não depende de integração bancária. Os lançamentos são cadastrad
 | --- | --- |
 | Receita | Entradas, como salário, férias, 13º e renda extra. |
 | Despesa | Gastos e compromissos financeiros. |
+| Estorno/Reembolso | Créditos que reduzem despesas, sem aumentar receitas. |
 | Cofrinho | Valores destinados a reservas e objetivos financeiros. |
 | Investimento | Valores destinados à formação de patrimônio investido. |
 
@@ -32,7 +33,7 @@ Cadastro, edição, duplicação e exclusão de movimentações, com classifica�
 
 A data da movimentação representa a data efetiva ou prevista do evento financeiro. O mês de referência indica o orçamento ao qual o valor pertence. Por exemplo, um salário recebido em novembro pode financiar o orçamento de dezembro.
 
-As consultas do orçamento utilizam exclusivamente o mês de referência. As movimentações são ordenadas por data decrescente e, em caso de empate, pelo identificador mais recente. As datas da compra e do pagamento permanecem disponíveis nos detalhes.
+As consultas do orçamento utilizam exclusivamente o mês de referência. As movimentações são ordenadas por data da cobrança decrescente, depois pela data da compra decrescente e, em caso de empate, pelo identificador mais recente. As datas da compra e do pagamento permanecem disponíveis nos detalhes.
 
 A classificação entre previsto e realizado é baseada na data do lançamento; não representa confirmação bancária de pagamento ou recebimento.
 
@@ -73,6 +74,18 @@ O saldo inicial não deve incluir aportes já registrados. Movimentações exclu
 ### Configurações
 
 Gerenciamento de categorias, responsáveis, necessidades, formas de pagamento e cartões. Parâmetros utilizados no histórico podem ser desativados; a exclusão depende da ausência de vínculos que precisem ser preservados.
+
+## Guia de utilização
+
+1. **Configurações:** cadastre os responsáveis, revise as categorias e necessidades e adicione os cartões com seus dias de fechamento e vencimento.
+2. **Lançamentos:** escolha Receita para salários e Despesa para gastos. Informe valor, data, categoria e responsável. Para um salário recebido em novembro destinado a dezembro, mantenha a data real e selecione dezembro como mês de referência.
+3. **Recorrências:** configure a frequência mensal ou anual e o término por quantidade, data ou sem término. Use Encerrar para cancelar ocorrências futuras sem apagar o histórico.
+4. **Cartões:** selecione Crédito e o cartão. Informe a data da compra, valor total e quantidade de parcelas. Para uma compra de R$ 1.000,00 em dez parcelas, cadastrada a partir da quinta, serão registrados seis lançamentos de R$ 100,00. Confira o mês sugerido em Primeiro lançamento e ajuste se necessário. Não cadastre novamente o pagamento da fatura.
+5. **Estornos:** escolha Estorno/Reembolso, informe o valor positivo recebido, a categoria da despesa e a data. Se o crédito entrar no cartão, selecione o cartão e confira o mês da fatura. O valor reduz as despesas líquidas, sem aumentar a receita.
+6. **Planejamento:** selecione o mês e a base de receitas. Crie destinos por percentual, valor fixo ou restante. Por exemplo, com R$ 9.000,00 de receita, uma meta de 10% corresponde a R$ 900,00. Compare o percentual destinado com o percentual utilizado e o valor restante. Categorias compartilhadas podem acompanhar os mesmos gastos em mais de uma meta.
+7. **Patrimônio:** registre como saldo inicial apenas valores acumulados que ainda não estejam representados pelos aportes cadastrados. Use resgates, transferências e ajustes para atualizar o patrimônio. Uma desvalorização pode ser registrada como ajuste negativo. Os aportes mensais realizados são considerados automaticamente.
+8. **Visão geral:** consulte Mensal para o orçamento, Acumulado para um intervalo, Projeções para compromissos futuros e Patrimônio para os valores acumulados. Use os filtros de responsável e status; a lista de movimentações mostra totais dos registros filtrados, independentemente da página.
+9. **Atualização:** encerre os serviços, faça backup de `backend/data/`, preserve essa pasta ao substituir os arquivos e execute `start.bat`.
 
 ## Arquitetura
 

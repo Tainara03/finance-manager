@@ -1,3 +1,8 @@
+## [0.14.1] - 2026-12-16
+
+- Standardize movement type labels across the interface without changing stored values.
+- Expand the README with a practical usage guide and updated movement sorting and refund documentation.
+
 ## [0.14.0] - 2026-12-16
 
 - Add refunds as a movement type that offsets expenses without increasing income.

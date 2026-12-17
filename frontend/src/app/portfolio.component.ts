@@ -1,3 +1,4 @@
+import {movementLabel} from './shared/movement-label';
 import {focusSection} from './shared/focus-section';
 import {Component, Input, OnInit, inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
@@ -11,6 +12,7 @@ type Goal = {id?:number; kind:string; category:string; amount:number};
 type Param = {group:string; name:string; active:boolean};
 @Component({selector:'app-portfolio', standalone:true, imports:[CommonModule,FormsModule], templateUrl:'./portfolio.component.html'})
 export class PortfolioComponent implements OnInit {
+ kindLabel=movementLabel;
  @Input() params:Param[]=[];
  @Input() today='';
  http=inject(HttpClient); events:Event[]=[]; contributions:Contribution[]=[]; goals:Goal[]=[];

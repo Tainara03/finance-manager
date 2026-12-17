@@ -1,3 +1,4 @@
+import {movementLabel} from './shared/movement-label';
 import {focusSection} from './shared/focus-section';
 import {DateFieldComponent} from './shared/date-field.component';
 import {Component, Input, OnInit, inject} from '@angular/core';
@@ -11,6 +12,7 @@ type Destination = {name:string;kind:string;category:string;method:string;value:
 type Config = {mode:'joint'|'individual'; plans:Record<string,Rule[]>; ongoing:boolean;destinations?:Record<string,Destination[]>};
 @Component({selector:'app-planning',standalone:true,imports:[DateFieldComponent,CommonModule,FormsModule],templateUrl:'./planning.component.html'})
 export class PlanningComponent implements OnInit {
+ kindLabel=movementLabel;
  @Input() rows:Entry[]=[]; @Input() params:Param[]=[]; @Input() today='';
  http=inject(HttpClient); month=''; base='all'; person=''; simulation=0; message=''; loading=true; dirty=false;
  config:Config={mode:'joint',plans:{},ongoing:true};

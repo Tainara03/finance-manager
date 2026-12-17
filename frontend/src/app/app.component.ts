@@ -1,3 +1,4 @@
+import {movementLabel} from './shared/movement-label';
 import {focusSection} from './shared/focus-section';
 import {PortfolioComponent} from './portfolio.component';
 import {ModalComponent} from './shared/modal.component';
@@ -39,7 +40,7 @@ export class AppComponent {
  saveCard(){const c=this.cardForm;const req=c.id?this.http.put('/api/cards/'+c.id,c):this.http.post('/api/cards',c);req.subscribe({next:()=>{this.cardForm=this.blankCard();this.loadCards()},error:()=>this.error='Cartão inválido.'})}
  get expenseOperation(){return ["despesa","estorno"].includes(this.form.kind)}
  get movementKinds(){return [...this.kinds,"estorno"]}
- kindLabel(k:string){return k==="estorno"?"Estorno/Reembolso":k}
+ kindLabel=movementLabel;
  matchesKind(r:Entry,k:string){return r.kind===k||(k==="despesa"&&r.kind==="estorno")}
  suggestInvoice(){const c=this.cards.find(c=>c.id===this.form.card_id);if(!c||!this.form.date)return '';const [y,m,d]=this.form.date.split('-').map(Number);const offset=Number(d>=Math.min(c.closing_day,new Date(y,m,0).getDate()))+Number(c.due_day<=c.closing_day);const n=y*12+m-1+offset+(this.parcelled?Math.max(0,(Number(this.form.first_installment)||1)-1):0);return `${Math.floor(n/12)}-${String(n%12+1).padStart(2,'0')}`}
  constructor(){this.setTheme(this.theme);this.load();this.loadParams();this.loadCards()}
