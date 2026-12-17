@@ -1,3 +1,11 @@
+## [0.14.0] - 2026-12-16
+
+- Add refunds as a movement type that offsets expenses without increasing income.
+- Suggest the first recorded card invoice from the purchase date and initial installment.
+- Move and rename the first invoice field.
+- Apply BRL input formatting to portfolio movements and goals, preserving negative balance adjustments.
+- Scroll to and focus transaction, card, portfolio and planning forms when opening or editing; scroll to filtered movements from dashboard drill-downs.
+
 ## [0.13.2] - 2026-12-16
 
 - Sort movements by descending charge date, then purchase date, then ID before pagination.

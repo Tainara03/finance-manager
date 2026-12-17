@@ -26,3 +26,5 @@ body{background:var(--bg);color:var(--ink)}main{max-width:1280px}article,.app-mo
 
 .planning-tiles article{border:1px solid var(--line);margin:0}.planning-goal{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.planning-goal h3,.planning-goal p{margin:0}.planning-goal progress{grid-column:1/-1;width:100%}.planning-goal small{grid-column:1/-1}.progress-despesa{accent-color:var(--red)}.progress-cofrinho{accent-color:var(--blue)}.progress-investimento{accent-color:var(--purple)}.hero strong.outflow{color:var(--red)}
 @media(max-width:600px){.planning-goal{grid-template-columns:1fr}}
+
+.money-estorno { color: var(--income, #0d9488); }

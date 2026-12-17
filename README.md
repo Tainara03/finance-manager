@@ -188,3 +188,7 @@ O histórico de alterações está em [CHANGELOG.md](CHANGELOG.md).
 ### Visualização e aparência
 
 A lista de movimentações apresenta totais dos registros filtrados e paginação local. O tema claro, escuro ou do sistema é salvo no navegador. Os demonstrativos permitem consultar despesas por categoria, necessidade e pagamento, preservando o período e o status selecionados.
+
+### Estornos e reembolsos
+
+Use o tipo Estorno/Reembolso para reduzir despesas, inclusive no cartão. O valor não integra a receita do planejamento. Informe a data do estorno e o mês da fatura quando necessário. Para compras parceladas, o primeiro lançamento é sugerido pela data da compra e pela parcela inicial.

@@ -3,7 +3,7 @@ from datetime import date
 from pydantic import BaseModel, Field, ConfigDict, model_validator
 class Entry(BaseModel):
     description: str = Field(min_length=1,max_length=200)
-    kind: Literal['receita','despesa','cofrinho','investimento']
+    kind: Literal['receita','despesa','cofrinho','investimento','estorno']
     person: str = Field(min_length=1,max_length=100)
     category: str = Field(max_length=100)
     subcategory: str = ""
@@ -22,7 +22,10 @@ class Entry(BaseModel):
     end_date: date | None = None
     @model_validator(mode="after")
     def payment_by_kind(self):
-        if self.kind != "despesa":
+        if self.kind == "estorno":
+            self.installments = self.first_installment = 1
+            self.repeat = "none"
+        if self.kind not in ("despesa", "estorno"):
             self.payment = None
             self.card_id = None
             self.installments = self.first_installment = 1

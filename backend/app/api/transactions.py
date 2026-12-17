@@ -22,7 +22,7 @@ def out(r):
     return dict(id=r.id,description=r.description,kind=r.kind,person=r.person,category=r.category,necessity=r.necessity,subcategory=r.subcategory,payment=r.payment,date=r.date or r.month+'-01',reference_month=r.month,reference_offset=offset,amount=r.actual if r.actual else r.planned,series=r.series,card_id=r.card_id,installment_group=r.installment_group,installment_number=r.installment_number,installment_count=r.installment_count,purchase_date=r.purchase_date)
 def assign(r,e,d):
     for k in ['description','kind','person','category','necessity','subcategory','payment']: setattr(r,k,getattr(e,k))
-    r.card_id=e.card_id if e.kind=="despesa" and e.payment=="Crédito" else None
+    r.card_id=e.card_id if e.kind in ("despesa", "estorno") and e.payment=="Crédito" else None
     r.date=d.isoformat(); r.month=reference_month(d,e.reference_offset); r.planned=e.amount; r.actual=e.amount
 def occurrence(entry, i):
     y,m=divmod(entry.date.year*12+entry.date.month-1+i*(12 if entry.repeat=='yearly' else 1),12)
@@ -56,7 +56,7 @@ def validate_card(s,e,existing=None):
     if e.card_id is not None:
         card=s.get(Card,e.card_id)
         if not card or (not card.active and e.card_id!=existing): raise HTTPException(422,'Cartão inválido ou inativo')
-        if e.kind!='despesa' or e.payment!='Crédito': raise HTTPException(422,'Cartão exige despesa no crédito')
+        if e.kind not in ('despesa','estorno') or e.payment!='Crédito': raise HTTPException(422,'Cartão exige despesa no crédito')
         return card
     if e.kind=='despesa' and e.payment=='Crédito' and e.installments>1: raise HTTPException(422,'Selecione um cartão')
 
@@ -172,6 +172,8 @@ def create(entry:Entry):
         if entry.installments>1 and entry.repeat!='none': raise HTTPException(422,'Parcelamento e recorrência são alternativas')
         if (card or entry.installments>1) and entry.repeat=='none':
             first=invoice_date(card,entry.date,entry.first_invoice) if card else entry.date
+            if card and not entry.first_invoice and entry.first_installment > 1:
+                first=invoice_date(card,entry.date,reference_month(first,entry.first_installment-1))
             if first<entry.date: raise HTTPException(422,'Fatura anterior à compra')
             group=str(uuid4()) if entry.installments>1 else None
             for i in range(entry.first_installment-1,entry.installments):
@@ -299,8 +301,8 @@ def seed(s):
             for name in names: ensure(group, name)
         for t in s.scalars(select(Transaction)):
             ensure('person', t.person)
-            ensure(t.kind, t.category)
-            if t.kind == 'despesa': ensure('necessity', t.necessity)
+            ensure('despesa' if t.kind == 'estorno' else t.kind, t.category)
+            if t.kind in ('despesa','estorno'): ensure('necessity', t.necessity)
         for category, names in SUBCATEGORIES.items():
             for name in names: ensure(sub_group('despesa', category), name)
         ensure('system', 'defaults_v3')
@@ -338,11 +340,11 @@ def add_parameter(p: Param):
 def linked(p):
     if p.group.startswith('sub:'):
         _, kind, category = p.group.split(':', 2)
-        return select(Transaction).where(Transaction.kind==kind, Transaction.category==category, Transaction.subcategory==p.name), 'subcategory'
+        return select(Transaction).where(Transaction.kind.in_([kind, "estorno"] if kind == "despesa" else [kind]), Transaction.category==category, Transaction.subcategory==p.name), 'subcategory'
     field = {'person':'person','necessity':'necessity','payment':'payment'}.get(p.group, 'category')
     q = select(Transaction).where(getattr(Transaction, field)==p.name)
-    if field == 'category': q = q.where(Transaction.kind==p.group)
-    if field == "payment": q = q.where(Transaction.kind=="despesa")
+    if field == 'category': q = q.where(Transaction.kind.in_([p.group, "estorno"] if p.group == "despesa" else [p.group]))
+    if field == "payment": q = q.where(Transaction.kind.in_(["despesa","estorno"]))
     return q, field
 
 def portfolio_reference(s, p):
